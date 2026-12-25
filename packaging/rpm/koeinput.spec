@@ -1,13 +1,13 @@
 # The License of koeinput: the binaries link the vendored crates and the static
 # libraries of the pinned sherpa-onnx archive (Apache-2.0 AND MIT AND
-# BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MPL-2.0 AND Zlib; details in
-# debian/copyright). %%build fails when cargo tree shows a crate license that
-# is not listed here.
-%global koeinput_license (MIT OR Apache-2.0) AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND CDLA-Permissive-2.0 AND ISC AND MPL-2.0 AND Unicode-3.0 AND Zlib AND bzip2-1.0.6 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (MIT OR Zlib OR Apache-2.0) AND (Unlicense OR MIT)
+# BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MPL-2.0 AND Unicode-DFS-2015 AND
+# Zlib; details in debian/copyright). %%build fails when cargo tree shows a crate
+# license that is not listed here.
+%global koeinput_license (MIT OR Apache-2.0) AND Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND CDLA-Permissive-2.0 AND ISC AND MPL-2.0 AND Unicode-3.0 AND Unicode-DFS-2015 AND Zlib AND bzip2-1.0.6 AND (0BSD OR MIT OR Apache-2.0) AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (MIT OR Zlib OR Apache-2.0) AND (Unlicense OR MIT)
 
 # The components of the pinned sherpa-onnx archive; %%prep checks them against
 # packaging/sherpa-onnx.env and packaging/licenses/.
-%global sherpa_onnx_version 1.13.8
+%global sherpa_onnx_version 2.0.4
 %global onnxruntime_version 1.28.2
 
 %global _vpath_srcdir addon
@@ -108,18 +108,9 @@ tar -xf %{SOURCE1} -C vendor --strip-components=1
 tar -xf %{SOURCE2} -C sherpaonnx --strip-components=1
 cp -p %{SOURCE3} copyright
 
-# sherpaonnx/ is the no-TTS archive. The sherpa-onnx-sys build script still links
-# espeak-ng, piper_phonemize and ucd (the GPL text-to-speech code), so they get
-# empty archives here, as in scripts/sherpa-onnx.
+# sherpaonnx/ is the no-TTS archive.
 mkdir sherpa-lib
 ln -s "$PWD"/sherpaonnx/lib/*.a sherpa-lib/
-for n in espeak-ng piper_phonemize ucd; do
-  if [ -e sherpaonnx/lib/lib$n.a ]; then
-    echo "sherpaonnx/lib/lib$n.a exists: not the no-TTS archive" >&2
-    exit 1
-  fi
-  ar rcs sherpa-lib/lib$n.a
-done
 
 mkdir .cargo-home
 cat >.cargo-home/config.toml <<EOF

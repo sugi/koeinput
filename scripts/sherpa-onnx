@@ -88,16 +88,6 @@ if [ ! -d "$new" ]; then
   echo "scripts/sherpa-onnx: $SHERPA_ONNX_STEM/lib is not in the archive; check SHERPA_ONNX_STEM" >&2
   exit 1
 fi
-# sherpa-onnx-sys always links these text-to-speech libraries, which the no-TTS
-# archive leaves out. The ar magic alone is an empty archive, the same bytes that
-# `ar rcs` writes without members.
-for name in espeak-ng piper_phonemize ucd; do
-  if [ -e "$new/lib$name.a" ]; then
-    echo "scripts/sherpa-onnx: the archive has lib$name.a; pin the no-TTS archive" >&2
-    exit 1
-  fi
-  printf '!<arch>\n' >"$new/lib$name.a"
-done
 echo "$SHERPA_ONNX_SHA256" >"$new/.ready"
 
 mv "$download" "$archive"

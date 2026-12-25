@@ -1,6 +1,7 @@
 #!/bin/sh
 # Fails when a binary contains code from espeak-ng or ucd-tools (GPL-3.0-or-later)
-# or piper-phonemize, which the default sherpa-onnx archive links in for text to speech.
+# or piper-phonemize, which the default sherpa-onnx archive before v2.0.0 linked in for
+# text to speech.
 # Needs the symbol table, so run it on binaries before they are stripped.
 # Usage: scripts/check-no-gpl BINARY...
 # Exit status: 0 clean, 1 GPL symbols found, 2 a binary could not be checked

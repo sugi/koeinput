@@ -56,14 +56,14 @@ class Paragraph:
 
 
 # The sherpa-onnx component: the pinned no-TTS archive in packaging/sherpa-onnx.env.
-# Versions are the ones sherpa-onnx v1.13.8 pins in its cmake/*.cmake files;
+# Versions are the ones sherpa-onnx v2.0.4 pins in its cmake/*.cmake files;
 # packaging/licenses/README lists the commits. Update both with the pin.
 SHERPA = [
     Paragraph(
         ["sherpaonnx/*"],
         [
-            "Xiaomi Corporation and other contributors (sherpa-onnx, kaldi-native-fbank, kaldi-decoder, kaldifst)",
-            "the Kaldi authors (code taken into kaldi-native-fbank, kaldi-decoder and kaldifst)",
+            "Xiaomi Corporation and other contributors (sherpa-onnx, kaldi-native-fbank, kaldi_native_io, kaldi-decoder, kaldi-hmm-gmm, kaldifst)",
+            "the Kaldi authors (code taken into kaldi-native-fbank, kaldi_native_io, kaldi-decoder, kaldi-hmm-gmm and kaldifst)",
             "Microsoft Corporation (ONNX Runtime)",
             "the authors of the third-party code in ONNX Runtime, listed in its ThirdPartyNotices",
             "2005-2026 Google LLC (OpenFst)",
@@ -73,32 +73,37 @@ SHERPA = [
             "2003-2010 Mark Borgerding (kissfft)",
             "2011 Daniel Müllner, 2018 Christoph Dalitz (hclust-cpp)",
             "2013-2025 Niels Lohmann (nlohmann/json)",
+            "2009, 2013 Public Software Group e. V.; 2014-2021 Steven G. Johnson, Jiahao Chen, Tony Kelman, Jonas Fonseca and other contributors (utf8proc)",
+            "1991-2007 Unicode, Inc. (Unicode data in utf8proc)",
             "the Eigen authors",
         ],
-        "Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MPL-2.0 AND Zlib",
+        "Apache-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MPL-2.0 AND Unicode-DFS-2015 AND Zlib",
         """\
-Static libraries from the sherpa-onnx v1.13.8 release, archive
-sherpa-onnx-v1.13.8-linux-x64-static-no-tts-lib.tar.bz2. It is built without
+Static libraries from the sherpa-onnx v2.0.4 release, archive
+sherpa-onnx-v2.0.4-linux-x64-static-no-tts-lib.tar.bz2. It is built without
 text to speech, so it contains no espeak-ng, ucd-tools or piper-phonemize.
 The archive holds no source code and no license files. The license texts were
-taken from each upstream repository at the version sherpa-onnx v1.13.8 pins
+taken from each upstream repository at the version sherpa-onnx v2.0.4 pins
 (copies in packaging/licenses/):
 
-sherpa-onnx 1.13.8 (k2-fsa/sherpa-onnx): Apache-2.0
+sherpa-onnx 2.0.4 (k2-fsa/sherpa-onnx): Apache-2.0
 ONNX Runtime 1.28.2 (microsoft/onnxruntime): MIT. The third-party code it
   bundles (protobuf, abseil, re2, flatbuffers, onnx, Microsoft GSL, date,
   SafeInt, cpuinfo, Eigen, Boost mp11, FP16 and others) is listed with its
   licenses in /usr/share/doc/koeinput/onnxruntime-1.28.2-ThirdPartyNotices.txt.gz
-kaldi-native-fbank 1.22.3 (csukuangfj/kaldi-native-fbank): Apache-2.0
+kaldi-native-fbank 1.23.3 (csukuangfj/kaldi-native-fbank): Apache-2.0
 kissfft, commit febd4caeed32e33ad8b2e0bb5ea77542c40f18ec (mborgerding/kissfft): BSD-3-Clause
-kaldi-decoder 0.3.0 (k2-fsa/kaldi-decoder): Apache-2.0
-kaldifst 1.8.0 (k2-fsa/kaldifst, pinned by kaldi-decoder): Apache-2.0
-OpenFst 1.8.5-2026-07-09 (csukuangfj/openfst): Apache-2.0
+kaldi_native_io 1.23.2 (csukuangfj/kaldi_native_io): Apache-2.0
+kaldi-decoder 0.6.5 (k2-fsa/kaldi-decoder): Apache-2.0
+kaldi-hmm-gmm 1.4.0 (csukuangfj/kaldi-hmm-gmm): Apache-2.0
+kaldifst 1.9.2 (k2-fsa/kaldifst): Apache-2.0
+OpenFst 1.8.5-2026-11-21 (csukuangfj/openfst): Apache-2.0
 simple-sentencepiece 0.7 (pkufool/simple-sentencepiece): Apache-2.0. It
   includes darts-clone 0.32 (ssentencepiece/csrc/darts.h): BSD-2-Clause, and
   progschj/ThreadPool (ssentencepiece/csrc/threadpool.h): Zlib
 hclust-cpp 2026-02-25, fastcluster (csukuangfj/hclust-cpp): BSD-2-Clause
 nlohmann/json 3.12.0: MIT
+utf8proc 2.12.0 (JuliaStrings/utf8proc): MIT, with Unicode data under Unicode-DFS-2015
 Eigen, header-only: MPL-2.0, with some files under BSD and other
   MPL-2.0-compatible licenses. Two copies are compiled in; their source code:
   - Eigen 5.0.1, used by sherpa-onnx and the libraries it builds:
@@ -129,48 +134,6 @@ NOT_LINKED = ["It is a build dependency of sherpa-onnx-sys; nothing of it is lin
 # C code, and tests and examples taken from other projects. Patterns are relative
 # to the crate's directory and must match files.
 BUNDLED = {
-    "lzma-sys": [
-        Paragraph(
-            ["xz-5.2/*"],
-            ["Lasse Collin and the other XZ Utils authors (see xz-5.2/AUTHORS)"],
-            "public-domain",
-            [
-                "XZ Utils 5.2, bundled by lzma-sys. lzma-sys builds only liblzma, which is",
-                "in the public domain.",
-                *NOT_LINKED,
-                "The files in the next paragraphs are under other licenses; they are",
-                "build files, the getopt replacement and scripts, which are not built.",
-            ],
-        ),
-        Paragraph(
-            ["xz-5.2/Doxyfile.in", "xz-5.2/extra/scanlzma/scanlzma.c", "xz-5.2/lib/Makefile.am",
-             "xz-5.2/lib/getopt_int.h", "xz-5.2/src/scripts/xzdiff.*", "xz-5.2/src/scripts/xzgrep.*",
-             "xz-5.2/src/scripts/xzless.in", "xz-5.2/src/scripts/xzmore.*"],
-            ["1989-2007 Free Software Foundation, Inc.", "1993 Jean-loup Gailly",
-             "1997-2007 Dimitri van Heesch", "2006 Timo Lindfors"],
-            "GPL-2.0-or-later",
-        ),
-        Paragraph(
-            ["xz-5.2/lib/getopt.c", "xz-5.2/lib/getopt.in.h", "xz-5.2/lib/getopt1.c"],
-            ["1987-2006 Free Software Foundation, Inc."],
-            "LGPL-2.1-or-later",
-        ),
-        Paragraph(
-            ["xz-5.2/m4/ax_pthread.m4"],
-            ["2008 Steven G. Johnson", "2011 Daniel Richard G.", "2019 Marc Stevens"],
-            "GPL-3.0-or-later WITH Autoconf-exception-macro",
-        ),
-        Paragraph(
-            ["xz-5.2/m4/getopt.m4", "xz-5.2/m4/posix-shell.m4", "xz-5.2/m4/visibility.m4"],
-            ["2002-2020 Free Software Foundation, Inc."],
-            "FSFULLR",
-        ),
-        Paragraph(
-            ["xz-5.2/INSTALL.generic", "xz-5.2/m4/ax_check_capsicum.m4"],
-            ["1994-2016 Free Software Foundation, Inc.", "2014 Google Inc.", "2015 Lasse Collin"],
-            "FSFAP",
-        ),
-    ],
     "crossbeam-channel": [
         Paragraph(
             ["tests/golang.rs"],
@@ -218,7 +181,7 @@ BUNDLED = {
             ["Meta Platforms, Inc. and affiliates", "Yann Collet", "2016 Tino Reichardt"],
             "BSD-3-Clause OR GPL-2.0-only",
             [
-                "Zstandard 1.5.7, bundled by zstd-sys.",
+                "Zstandard 1.6.0, bundled by zstd-sys.",
                 *NOT_LINKED,
                 "Zstandard is dual-licensed; it is used here under BSD-3-Clause.",
             ],
@@ -242,12 +205,14 @@ REPO_LICENSE_FILES = [
     Paragraph(["packaging/licenses/onnxruntime-1.28.2-*"], ["Microsoft Corporation"], "MIT",
               ["Copies of the license files of the code in sherpaonnx/, taken from each",
                "project's repository (see packaging/licenses/README)."]),
-    Paragraph(["packaging/licenses/sherpa-onnx-1.13.8-LICENSE",
-               "packaging/licenses/kaldi-native-fbank-1.22.3-LICENSE",
-               "packaging/licenses/kaldi-decoder-0.3.0-LICENSE",
-               "packaging/licenses/kaldifst-1.8.0-LICENSE"],
+    Paragraph(["packaging/licenses/sherpa-onnx-2.0.4-LICENSE",
+               "packaging/licenses/kaldi-native-fbank-1.23.3-LICENSE",
+               "packaging/licenses/kaldi-decoder-0.6.5-LICENSE",
+               "packaging/licenses/kaldi-hmm-gmm-1.4.0-LICENSE",
+               "packaging/licenses/kaldi_native_io-1.23.2-LICENSE",
+               "packaging/licenses/kaldifst-1.9.2-LICENSE"],
               ["Xiaomi Corporation and other contributors"], "Apache-2.0"),
-    Paragraph(["packaging/licenses/openfst-1.8.5-2026-07-09-COPYING"], ["2005-2026 Google LLC"],
+    Paragraph(["packaging/licenses/openfst-1.8.5-2026-11-21-COPYING"], ["2005-2026 Google LLC"],
               "Apache-2.0"),
     Paragraph(["packaging/licenses/simple-sentencepiece-0.7-LICENSE"],
               ["2024 Wei Kang and other contributors"], "Apache-2.0"),
@@ -260,6 +225,10 @@ REPO_LICENSE_FILES = [
               ["2011 Daniel Müllner", "2018 Christoph Dalitz"], "BSD-2-Clause"),
     Paragraph(["packaging/licenses/nlohmann-json-3.12.0-LICENSE.MIT"], ["2013-2025 Niels Lohmann"],
               "MIT"),
+    Paragraph(["packaging/licenses/utf8proc-2.12.0-LICENSE.md"],
+              ["2009, 2013 Public Software Group e. V., Berlin, Germany",
+               "2014-2021 Steven G. Johnson, Jiahao Chen, Tony Kelman, Jonas Fonseca and other contributors",
+               "1991-2007 Unicode, Inc."], "MIT AND Unicode-DFS-2015"),
     Paragraph(["packaging/licenses/eigen-5.0.1-*"], ["the Eigen authors"], "MPL-2.0"),
     Paragraph(["packaging/licenses/portaudio-19.7.0-LICENSE.txt"],
               ["1999-2006 Ross Bencina and Phil Burk"], "MIT"),
@@ -312,24 +281,18 @@ LICENSE_TEXTS = {
     "CC-BY-3.0": Text("LICENSE-THIRD-PARTY", crate="crossbeam-channel",
                       start=r"Creative Commons Legal Code", stop=r"={20}"),
     "CDLA-Permissive-2.0": Text("LICENSE", crate="webpki-roots"),
-    "FSFAP": Text("xz-5.2/m4/ax_check_capsicum.m4", crate="lzma-sys", prefix=r"#\s*",
-                  start=r"Copying and distribution", stop=r"$"),
-    "FSFULLR": Text("xz-5.2/m4/getopt.m4", crate="lzma-sys", prefix=r"dnl\s?",
-                    start=r"This file is free software", stop=r"$"),
     "ISC": Text("LICENSE", crate="rustls-webpki", start=r"Permission to use",
                 stop=r"The files under third-party"),
     "MIT": Text("LICENSE-MIT", crate="anyhow"),
     "MIT-0": Text("LICENSE-MIT0", crate="constant_time_eq"),
-    "public-domain": Text("xz-5.2/COPYING", crate="lzma-sys", start=r"You can do whatever you want",
-                          stop=r"As usual, this software"),
     "Unicode-3.0": Text("LICENSE-UNICODE", crate="unicode-ident"),
+    "Unicode-DFS-2015": Text("packaging/licenses/utf8proc-2.12.0-LICENSE.md",
+                             start=r"\*\*COPYRIGHT AND PERMISSION NOTICE"),
     "Unlicense": Text("UNLICENSE", crate="memchr"),
     "Zlib": Text("LICENSE", crate="zlib-rs", start=r"This software is provided"),
 }
 
 EXCEPTION_TEXTS = {
-    "Autoconf-exception-macro": Text("xz-5.2/m4/ax_pthread.m4", crate="lzma-sys", prefix=r"#\s*",
-                                     start=r"As a special exception", stop=r"serial \d+"),
     "LLVM-exception": Text("LICENSE-Apache-2.0_WITH_LLVM-exception", crate="rustix",
                            start=r"--- LLVM Exceptions"),
 }

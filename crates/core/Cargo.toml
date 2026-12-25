@@ -17,15 +17,17 @@ hound = "3.5.1"
 libpulse-binding = "2.30.1"
 libpulse-simple-binding = "2.29.0"
 regex = "1.13.1"
+rustls = { version = "0.23.49", default-features = false, features = ["ring"] }
 serde = { version = "1.0.229", features = ["derive"] }
 sha2 = "0.11.1"
-sherpa-onnx = "=1.13.8"
+sherpa-onnx = "=2.0.4"
 tar = "0.4.46"
 thiserror = "2.0.21"
 toml = "1.1.8"
 toml_edit = "0.25.17"
 tracing = "0.1.44"
-ureq = "3.4.2"
+# ureq's default TLS feature builds aws-lc, a large C library; ring keeps the build and the license list small.
+ureq = { version = "3.6.0", default-features = false, features = ["gzip", "rustls-no-provider", "rustls-webpki-roots"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 pub const VAD_MODEL_ID: &str = "silero-vad";
@@ -209,8 +210,16 @@ fn stage(
         }
         InstallSource::Url => {
             // No limit on the whole body: large models take minutes to download.
+            // rustls deprecates ring because it has no post-quantum key exchange. That protects
+            // secrecy, and these downloads are public files checked against a pinned SHA-256.
+            #[allow(deprecated)]
+            let provider = rustls::crypto::ring::default_provider();
+            let tls = ureq::tls::TlsConfig::builder()
+                .unversioned_rustls_crypto_provider(Arc::new(provider))
+                .build();
             let agent = ureq::Agent::new_with_config(
                 ureq::Agent::config_builder()
+                    .tls_config(tls)
                     .timeout_connect(Some(CONNECT_TIMEOUT))
                     .timeout_recv_response(Some(RESPONSE_TIMEOUT))
                     .build(),
