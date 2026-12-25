@@ -270,7 +270,7 @@ Built\-in terms.
 fn manpage() -> std::io::Result<()> {
     use std::io::Write;
     let cmd = Cli::command().disable_help_subcommand(true);
-    let man = clap_mangen::Man::new(cmd).date("2026-10");
+    let man = clap_mangen::Man::new(cmd).date("2026-12");
     let mut out = std::io::stdout().lock();
     man.render_title(&mut out)?;
     man.render_name_section(&mut out)?;

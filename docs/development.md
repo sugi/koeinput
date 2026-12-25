@@ -286,19 +286,19 @@ This section describes what the formats share. The sections after it describe wh
 
 All formats build from the three orig tarballs of the Debian source package, under the same names. `scripts/make-orig` makes them in `target/deb/` from a clean work tree:
 
-- `koeinput_0.1.0.orig.tar.xz`: `git archive` of HEAD, without `debian/`;
-- `koeinput_0.1.0.orig-vendor.tar.xz`: the crates of `Cargo.lock`, from `cargo vendor-filterer` (crates that x86_64 Linux does not build become empty stubs);
-- `koeinput_0.1.0.orig-sherpaonnx.tar.bz2`: the pinned sherpa-onnx archive, byte for byte.
+- `koeinput_0.2.0.orig.tar.xz`: `git archive` of HEAD, without `debian/`;
+- `koeinput_0.2.0.orig-vendor.tar.xz`: the crates of `Cargo.lock`, from `cargo vendor-filterer` (crates that x86_64 Linux does not build become empty stubs);
+- `koeinput_0.2.0.orig-sherpaonnx.tar.bz2`: the pinned sherpa-onnx archive, byte for byte.
 
 make-orig keeps an existing tarball with the same content and stops at one with different content. Every build script runs it when a tarball is missing or older than HEAD.
 The files in the main tarball come from HEAD, so commit them before you build. Each format section says which packaging files come from the work tree instead.
 
 ### The main tarball changes with every commit
 
-`git archive` records the commit, so every commit changes `koeinput_0.1.0.orig.tar.xz`. The build script then runs make-orig, and make-orig stops because the tarball differs. While a version is unpublished (0.1.0 now), delete its tarballs and build again:
+`git archive` records the commit, so every commit changes `koeinput_0.2.0.orig.tar.xz`. The build script then runs make-orig, and make-orig stops because the tarball differs. While a version is unpublished (0.1.0 now), delete its tarballs and build again:
 
 ```sh
-rm target/deb/koeinput_0.1.0.orig*
+rm target/deb/koeinput_0.2.0.orig*
 scripts/build-deb
 ```
 
@@ -417,7 +417,7 @@ scripts/build-rpm fedora44
 scripts/test-rpm fedora44
 ```
 
-- `Source0` to `Source2` are the three orig tarballs, written as release URLs (`%{url}/releases/download/v%{version}/koeinput_0.1.0.orig.tar.xz` and so on). rpmbuild uses only the file names, so build-rpm links the files from `target/deb/`. A release must upload the three orig tarballs under these names.
+- `Source0` to `Source2` are the three orig tarballs, written as release URLs (`%{url}/releases/download/v%{version}/koeinput_0.2.0.orig.tar.xz` and so on). rpmbuild uses only the file names, so build-rpm links the files from `target/deb/`. A release must upload the three orig tarballs under these names.
 - `Source3`, `koeinput-copyright`, is a copy of `debian/copyright`; the package installs it as `/usr/share/licenses/koeinput/copyright`.
 - `%prep` checks the sherpa-onnx tarball against the SHA-256 in `packaging/sherpa-onnx.env` from the main tarball. It also checks the macros `sherpa_onnx_version` (against the archive name in that file) and `onnxruntime_version` (against the ONNX Runtime license file in `packaging/licenses/`), which give the `bundled(...)` versions.
 - `scripts/build-rpm fedora44` runs `rpmbuild -ba` without network in the image from `packaging/containers/rpm-fedora44.Containerfile`, then rpmlint on the spec and all packages. It fails on rpmlint errors; warnings are only listed. The packages (with the [debug packages](#debug-packages)), the source RPM, `build.log` and `rpmlint.txt` go to `target/rpm/fedora44/`.
@@ -461,7 +461,7 @@ scripts/test-arch
 To install on an Arch Linux machine:
 
 ```sh
-sudo pacman -U target/arch/koeinput-0.1.0-1-x86_64.pkg.tar.zst target/arch/fcitx5-koeinput-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U target/arch/koeinput-0.2.0-1-x86_64.pkg.tar.zst target/arch/fcitx5-koeinput-0.2.0-1-x86_64.pkg.tar.zst
 ```
 
 Then install a model and restart fcitx5, as in [Install on the host](#install-on-the-host) from step 3.
@@ -536,7 +536,7 @@ Then, in a terminal on the host, in the repository directory (`~/works/git/nemui
 2. Install the two packages:
 
    ```sh
-   sudo apt install ./target/deb/out/koeinput_0.1.0-1_amd64.deb ./target/deb/out/fcitx5-koeinput_0.1.0-1_amd64.deb
+   sudo apt install ./target/deb/out/koeinput_0.2.0-1_amd64.deb ./target/deb/out/fcitx5-koeinput_0.2.0-1_amd64.deb
    ```
 
    apt may say that the download is performed unsandboxed as root. That is harmless for local files. The `-dbgsym` packages (`.ddeb`) in the same directory hold debug symbols; install them only if you need backtraces.
@@ -565,7 +565,7 @@ Then go through the [host check](#host-check).
 Nothing restarts by itself after an upgrade. Install the new packages the same way as in step 2. Unreleased builds keep the same version, and apt reports "already the newest version" and installs nothing for the same version, so add `--reinstall`:
 
 ```sh
-sudo apt install --reinstall ./target/deb/out/koeinput_0.1.0-1_amd64.deb ./target/deb/out/fcitx5-koeinput_0.1.0-1_amd64.deb
+sudo apt install --reinstall ./target/deb/out/koeinput_0.2.0-1_amd64.deb ./target/deb/out/fcitx5-koeinput_0.2.0-1_amd64.deb
 systemctl --user restart koeinput
 ```
 

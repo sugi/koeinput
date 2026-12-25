@@ -722,7 +722,7 @@ dependencies = [
 
 [[package]]
 name = "koeinput-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -739,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "koeinput-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bzip2 0.6.1",
  "crossbeam-channel",
@@ -763,7 +763,7 @@ dependencies = [
 
 [[package]]
 name = "koeinput-daemon"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -777,7 +777,7 @@ dependencies = [
 
 [[package]]
 name = "koeinput-dbus-api"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "zbus",
 ]

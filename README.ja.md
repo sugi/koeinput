@@ -42,19 +42,19 @@ sudo apt update && sudo apt install koeinput fcitx5-koeinput
 [リリース](https://github.com/sugi/koeinput/releases)から 2 つの `.deb` をダウンロードして入れることもできます。この場合は自動では更新されません。
 
 ```sh
-sudo apt install ./koeinput_0.1.0-1_amd64.deb ./fcitx5-koeinput_0.1.0-1_amd64.deb
+sudo apt install ./koeinput_0.2.0-1_amd64.deb ./fcitx5-koeinput_0.2.0-1_amd64.deb
 ```
 
 ### Fedora
 
 ```sh
-sudo dnf install ./koeinput-0.1.0-1.fc44.x86_64.rpm ./fcitx5-koeinput-0.1.0-1.fc44.x86_64.rpm
+sudo dnf install ./koeinput-0.2.0-1.fc44.x86_64.rpm ./fcitx5-koeinput-0.2.0-1.fc44.x86_64.rpm
 ```
 
 ### Arch Linux
 
 ```sh
-sudo pacman -U koeinput-0.1.0-1-x86_64.pkg.tar.zst fcitx5-koeinput-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U koeinput-0.2.0-1-x86_64.pkg.tar.zst fcitx5-koeinput-0.2.0-1-x86_64.pkg.tar.zst
 ```
 
 インストールしただけでは常駐しません。fcitx5 がアドオンを読み込んだとき（または `koeinput status` などを実行したとき）に D-Bus がデーモンを起動します。

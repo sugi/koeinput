@@ -42,19 +42,19 @@ sudo apt update && sudo apt install koeinput fcitx5-koeinput
 Or download the two `.deb` files from the [releases](https://github.com/sugi/koeinput/releases). Installed this way, they get no updates:
 
 ```sh
-sudo apt install ./koeinput_0.1.0-1_amd64.deb ./fcitx5-koeinput_0.1.0-1_amd64.deb
+sudo apt install ./koeinput_0.2.0-1_amd64.deb ./fcitx5-koeinput_0.2.0-1_amd64.deb
 ```
 
 ### Fedora
 
 ```sh
-sudo dnf install ./koeinput-0.1.0-1.fc44.x86_64.rpm ./fcitx5-koeinput-0.1.0-1.fc44.x86_64.rpm
+sudo dnf install ./koeinput-0.2.0-1.fc44.x86_64.rpm ./fcitx5-koeinput-0.2.0-1.fc44.x86_64.rpm
 ```
 
 ### Arch Linux
 
 ```sh
-sudo pacman -U koeinput-0.1.0-1-x86_64.pkg.tar.zst fcitx5-koeinput-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U koeinput-0.2.0-1-x86_64.pkg.tar.zst fcitx5-koeinput-0.2.0-1-x86_64.pkg.tar.zst
 ```
 
 The daemon is not running after install. D-Bus starts it when fcitx5 loads the addon, or when you run a command such as `koeinput status`.
