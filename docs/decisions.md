@@ -330,6 +330,9 @@ Decided on 2026-12-25 (numbers in [final-accuracy-results.md](final-accuracy-res
 - **Decided**: A chunk of the final text is decoded with 0.3 s of audio before it, 0.8 s after it and 0.5 s of silence. With less quiet audio at the end, Cohere Transcribe 2.0 dropped the last words of some sentences. With 1.0 s, it repeated a short phrase in one clip.
 - **Decided**: A chunk is decoded during the recording, on its own thread, once the pause after it splits. `final_full_max_ms` now limits the length of one chunk and the audio still to decode at stop. Chunks finished during the recording do not count.
 
+- **Decided**: Technical terms are matched by their reading, after the dictionary, from a built-in list and the user's own `terms.tsv`. A term whose reading is also an ordinary word, such as ラスト for Rust, is replaced only when the same chunk contains a context word. `dictionary.tsv` keeps its format and runs first. `builtin_terms = false` turns the built-in list off.
+- **Decided**: The built-in list does not get entries made from the errors in the test recordings, so those recordings stay a fair test of it.
+
 ## License and hosting
 
 - **Decided** (2026-10-18): The project license is `MIT OR Apache-2.0`.

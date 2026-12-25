@@ -80,7 +80,6 @@ impl PostProcessor {
         close_polite_endings(&remove_japanese_spaces(&t))
     }
 
-    /// The new text and the byte ranges in it that the dictionary wrote.
     fn replace_dictionary(&self, text: &str) -> (String, Vec<Range<usize>>) {
         let mut replaced = Vec::new();
         if self.dict.is_empty() {
@@ -230,7 +229,6 @@ pub struct DictionaryLoad {
     pub warnings: Vec<String>,
 }
 
-/// The lines of a rule file that hold an entry, numbered from 1, without BOM and line ending.
 pub(crate) fn entry_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
     text.strip_prefix('\u{feff}')
         .unwrap_or(text)
@@ -326,8 +324,6 @@ pub fn add_entry(path: &Path, wrong: &str, right: &str) -> Result<AddOutcome, Di
     set_entry(path, wrong, right)
 }
 
-/// Sets the rest of the line that starts with `key`, replacing the first such line in place and
-/// appending otherwise. Comments, blank lines, order, the BOM and the line endings stay as they are.
 pub(crate) fn set_entry(path: &Path, key: &str, rest: &str) -> Result<AddOutcome, DictionaryError> {
     let text = read_or_empty(path)?;
     let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
@@ -397,7 +393,6 @@ fn stamp(path: &Path) -> Stamp {
 /// The reload runs under the daemon's lock at Start, so a file beyond this size is not read there.
 const MAX_RELOAD_BYTES: u64 = 1 << 20;
 
-/// The content of a rule file and the warnings about its lines.
 type Loaded<T> = std::io::Result<(T, Vec<String>)>;
 type Loader<T> = fn(&Path) -> Loaded<T>;
 
@@ -425,7 +420,6 @@ fn log_warnings(warnings: &[String]) {
     }
 }
 
-/// The files that a [`PostProcessor`] is made from.
 #[derive(Debug, Clone)]
 pub struct RuleFiles {
     pub dictionary: PathBuf,
@@ -444,7 +438,6 @@ impl RuleFiles {
     }
 }
 
-/// One rule file with its last good content.
 struct Watched<T> {
     path: PathBuf,
     load: Loader<T>,

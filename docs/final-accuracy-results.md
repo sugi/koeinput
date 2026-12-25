@@ -53,3 +53,22 @@ The early decode ends the last chunk soon after its speech instead of at the end
 | Cohere Transcribe 2.0 | 17.9% (12–24) | 21.7% | 0.6% | 20/46 | 2 of 5 |
 
 The difference from 17.2% above comes from one sentence, where the model wrote the name sherpa-onnx in katakana instead of wrongly spelled Latin letters. Both are wrong.
+
+## Term list
+
+Technical terms are now replaced by their reading, from the built-in list `data/terms.tsv` and the user's own `terms.tsv`. The author of the built-in list did not see the recordings, the references or any recognized text. The recognizer is unchanged.
+
+| Final text from | Terms | CER (95% interval) | Items with Latin letters | Other items | Terms found | Noise clips with text |
+|---|---|---|---|---|---|---|
+| parakeet-ja | none | 28.2% (22–34) | 33.6% | 3.0% | 14/46 | 2 of 5 |
+| parakeet-ja | built-in | 19.2% (13–25) | 22.8% | 3.0% | 24/46 | 2 of 5 |
+| Cohere Transcribe 2.0 | none | 17.9% (12–24) | 21.7% | 0.6% | 20/46 | 2 of 5 |
+| Cohere Transcribe 2.0 | built-in | 9.9% (4–15) | 11.9% | 0.6% | 30/46 | 2 of 5 |
+| Cohere Transcribe 2.0 | built-in and 12 user terms | 2.4% (1–4) | 2.8% | 0.6% | 42/46 | 2 of 5 |
+
+- The goals were a CER of at most 10% and 35 of 46 terms. The built-in list alone reaches the first, barely, and misses the second.
+- The last row is optimistic. Its 12 user terms were written after reading the errors on these same sentences. It shows what registering your own terms can do, not what to expect on new text. They are not in the built-in list.
+- With Cohere Transcribe 2.0, the built-in list changed 9 of the 25 read sentences and 3 of the 12 free-speech clips. Every change was right. No sentence without Latin letters and no noise clip changed.
+- Still wrong with the built-in list: names that the model hears differently from their reading (sherpa-onnx), names written in Latin letters but spelled differently (whisper.cpp, WezTerm), and file or variable names (`LD_LIBRARY_PATH`).
+- Context counts only inside one chunk. In one clip, ラスト stayed because nothing else in the clip pointed to Rust.
+- Not measured yet: new sentences that were not used here.

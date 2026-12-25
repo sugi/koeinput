@@ -233,7 +233,6 @@ impl Session {
         Ok(())
     }
 
-    /// The runs of segments without a split silence between them.
     fn chunks(&self, segs: &[Segment]) -> Vec<Range<usize>> {
         let mut out: Vec<Range<usize>> = Vec::new();
         for (i, seg) in segs.iter().enumerate() {
@@ -250,8 +249,6 @@ impl Session {
         split > 0 && next.saturating_sub(end) >= split
     }
 
-    /// The audio the final text of a chunk is decoded from. The margins stay between `after` and
-    /// `before`, the speech of the neighbouring chunks.
     fn final_range(&self, chunk: &[Segment], after: usize, before: usize) -> Range<usize> {
         let start = chunk[0].start.saturating_sub(FINAL_LEAD).max(after);
         let end = (chunk[chunk.len() - 1].end + FINAL_TRAIL).min(before);
@@ -1217,7 +1214,6 @@ mod tests {
         let len = |s: Segment, end: usize| end - (s.start - FINAL_LEAD);
         let first = len(A, A.end + FINAL_TRAIL);
         let last = len(c2, END);
-        // All audio in one push: only the chunk before the open one starts early.
         let run = |final_full_max| {
             let (r, _) = span_rec(never);
             let cfg = SessionConfig {

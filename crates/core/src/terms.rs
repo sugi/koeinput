@@ -1,5 +1,3 @@
-//! Terms matched by how they sound, for technical words that recognizers write in katakana.
-
 use crate::postprocess::{
     AddOutcome, DictionaryError, check_form, entry_lines, is_japanese, is_space, read_or_empty,
     set_entry,
@@ -8,9 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::path::Path;
 
-/// Group of katakana words that may stand next to a term inside one katakana run.
 const COMPOUND: &str = "@compound";
-/// Context that holds when a digit stands directly before the reading.
 const NUMBER: &str = "@number";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,7 +34,6 @@ pub fn load_terms(path: &Path) -> std::io::Result<TermsLoad> {
     Ok(parse_terms(&read_or_empty(path)?, path))
 }
 
-/// Splits a column at `,` or `、`.
 pub fn split_list(column: &str) -> Vec<String> {
     column
         .split([',', '、'])
@@ -115,7 +110,6 @@ pub fn disable_term(path: &Path, written: &str) -> Result<AddOutcome, Dictionary
 }
 
 impl TermList {
-    /// The groups alone, which change no text by themselves.
     pub fn without_terms(self) -> Self {
         Self {
             terms: Vec::new(),
@@ -144,7 +138,6 @@ enum Script {
     Other,
 }
 
-/// One folded character and the bytes of the text it stands for.
 #[derive(Debug, Clone, Copy)]
 struct Sound {
     c: char,
@@ -309,7 +302,6 @@ fn same_length(a: &str, b: &str) -> bool {
     a == b || (short.chars().count() >= 3 && long.strip_suffix(LONG) == Some(short))
 }
 
-/// The words of a written form: `GitHub Actions` gives Git, Hub and Actions.
 fn pieces(written: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for word in written.split_whitespace() {
@@ -359,9 +351,7 @@ struct Word {
     seams: Vec<usize>,
     rules: Vec<usize>,
     is_context: bool,
-    /// The written forms of the terms that this word means in every text.
     means: Vec<usize>,
-    /// Whether it belongs to the words that may stand next to a term.
     is_compound_part: bool,
 }
 
@@ -375,7 +365,6 @@ struct Rule {
     context: Option<Context>,
 }
 
-/// An occurrence of a word in the text, in sound offsets.
 #[derive(Clone, Copy)]
 struct Hit {
     start: usize,
@@ -571,7 +560,6 @@ fn latin_goes_on(neighbour: Option<char>, beyond: Option<char>, before: bool) ->
     }
 }
 
-/// A text with every word found in it.
 struct Line<'a> {
     terms: &'a Terms,
     text: &'a str,
@@ -637,7 +625,6 @@ impl<'a> Line<'a> {
         self.sounds[start].start..self.sounds[end - 1].end
     }
 
-    /// Whether a run of one script goes on across the offset `at`.
     fn joined(&self, at: usize, script: Script) -> bool {
         at > 0
             && at < self.sounds.len()

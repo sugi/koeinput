@@ -106,8 +106,6 @@ fn decode(engine: &Engine, opts: Options, f: &Path, samples: &[f32]) -> Result<(
     Ok(())
 }
 
-/// Waits until at least one push of audio has been "recorded" and returns all that is waiting,
-/// as the daemon's capture loop does.
 fn recorded_by_now(start: Instant, pushed: usize) -> usize {
     let rate = f64::from(SAMPLE_RATE);
     let due = Duration::from_secs_f64((pushed + PUSH) as f64 / rate);

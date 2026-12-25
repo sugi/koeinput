@@ -60,7 +60,6 @@ MODES = {
     "load-split800": ({"final_split_silence_ms": 800}, 8, True, False),
     "cohere2": ({"final_model": "cohere-transcribe-2"}, 8, False, False),
 }
-# Fed at recording speed, so chunks closed by a pause are decoded while the recording goes on.
 LIVE = {"split1000-live": "split1000", "cohere2-live": "cohere2"}
 MODES.update({live: MODES[name] for live, name in LIVE.items()})
 MODES["cohere2-live-load"] = (*MODES["cohere2"][:2], True, False)
@@ -336,7 +335,6 @@ def load_rows(out, name):
 
 
 def term_scores(rows, refs, script):
-    """CER of the read items with and without Latin letters, and the reference terms and numerals found."""
     pair = lambda i: (norm(refs[i]["reference"]), norm(rows[i]["text"]))
     has_latin = lambda i: re.search("[A-Za-z]", refs[i]["reference"])
     flat = lambda t: "".join(unicodedata.normalize("NFKC", t).split())

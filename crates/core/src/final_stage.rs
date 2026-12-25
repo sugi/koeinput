@@ -48,7 +48,6 @@ impl FinalStage {
         self.results.push((range, result));
     }
 
-    /// Waits for the text of a submitted range.
     pub fn take(&mut self, range: &Range<usize>) -> Text {
         let gone = || RecognizerError::Decode("the final decode stopped".into());
         let i = self

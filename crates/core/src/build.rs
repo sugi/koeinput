@@ -37,7 +37,6 @@ pub fn dictionary_path(paths: &Paths, cfg: &Config) -> std::path::PathBuf {
         .unwrap_or_else(|| paths.dictionary_file.clone())
 }
 
-/// The dictionary and term lists in effect.
 pub fn rule_files(paths: &Paths, cfg: &Config) -> RuleFiles {
     RuleFiles {
         dictionary: dictionary_path(paths, cfg),

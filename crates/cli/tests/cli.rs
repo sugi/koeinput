@@ -148,7 +148,6 @@ fn install_from_file_explains_when_it_needs_a_directory_or_a_file() {
     let err = run("silero-vad", home.path());
     assert_eq!(err.matches("is a directory").count(), 1, "{err}");
 
-    // Without the VAD model, installing another model downloads it.
     std::fs::create_dir_all(models.join("silero-vad")).unwrap();
     std::fs::write(models.join("silero-vad/silero_vad.onnx"), b"x").unwrap();
     let file = home.path().join("encoder.onnx");
