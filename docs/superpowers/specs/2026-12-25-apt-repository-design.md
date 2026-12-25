@@ -1,6 +1,6 @@
 # apt repository on GitHub Releases
 
-Status: waiting for the user's review, 2026-12-25. The approach (section 1) is approved; the rest is proposed.
+Status: approved by the user, 2026-12-25.
 
 Background decisions are in [decisions.md](../../decisions.md). This changes parts of the [M5 spec](2026-10-18-m5-release-design.md).
 
@@ -64,7 +64,8 @@ New files:
   - `Origin` and `Label` are `koeinput`, `Suite` is `stable`, `Architectures` is `amd64`.
   - It stops unless FOLDER holds exactly the two packages, both for amd64 and with the same version.
   - It verifies `InRelease` against `koeinput.asc`, so a secret key that does not match the public one stops the release.
-- `scripts/test-apt FOLDER`: installs both packages through apt in a Debian 13 container, with FOLDER as the repository and `koeinput.asc` as its key. It also checks that apt refuses the repository after `Packages` was changed.
+- `scripts/test-apt NAME [FOLDER]`: runs the apt commands of `README.md` in a container of one system and checks what they installed. With FOLDER, that folder takes the place of the published release.
+- `scripts/test-make-apt-index`: tests both scripts with throwaway keys and small stand-in packages. It checks that apt refuses the repository after `Packages` was changed. CI runs it on every push.
 
 Key: RSA 4096, no expiry date, no passphrase, named `koeinput package signing`. There is no separate subkey: apt users would have to fetch a new key file by hand in either case.
 The secret key is in two places: the secret `APT_SIGNING_KEY` of the GitHub environment `release`, which only jobs of `v*` tags can use, and a backup in the user's 1Password together with the revocation certificate.
@@ -78,7 +79,7 @@ The secret key is in two places: the secret `APT_SIGNING_KEY` of the GitHub envi
 - **Draft release**: runs on a tag, after all of these passed, in the environment `release`. It checks out the repository for the scripts and the public key, then
   1. collects 6 packages and the three orig tarballs and writes `SHA256SUMS`;
   2. puts the two `.deb` files in a folder of their own and runs `scripts/make-apt-index`, the only step that gets the key;
-  3. runs `scripts/test-apt` on that folder;
+  3. runs `scripts/test-apt trixie` on that folder;
   4. creates the draft with all files, including `Packages`, `InRelease` and `koeinput.asc`.
 
 A draft is not visible at `releases/latest/download`, so apt users see the new version when the user publishes it. All files of a release appear at once, so index and packages always match.
