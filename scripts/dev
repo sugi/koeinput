@@ -12,7 +12,7 @@ if ! podman image exists "$image"; then
   nice -n 10 podman build -t "$image" -f "$containerfile" "$root/packaging/containers" >&2
 fi
 mkdir -p "$root/work/cache/cargo-registry" "$root/work/cache/cargo-git"
-# Builds link the no-TTS sherpa-onnx libraries, which keep GPL code out of the binaries.
+# Builds link the no-TTS sherpa-onnx libraries.
 # The bookworm image has no Rust. scripts/sherpa-onnx sets KOEINPUT_DEV_NO_SHERPA when
 # it runs its own tools here.
 sherpa=

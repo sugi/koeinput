@@ -12,15 +12,15 @@ makedepends=(cargo cmake extra-cmake-modules fcitx5 libpulse)
 # With makepkg's LTO flags, the C code that crate build scripts compile (ring,
 # zstd-sys) becomes GCC LTO bytecode, which Rust's linker (lld) cannot read.
 options=(!lto)
-# The no-TTS archive of packaging/sherpa-onnx.env; the default archive links GPL code.
-_sherpa=sherpa-onnx-v1.13.8-linux-x64-static-no-tts-lib
+# The no-TTS archive of packaging/sherpa-onnx.env.
+_sherpa=sherpa-onnx-v2.0.4-linux-x64-static-no-tts-lib
 # scripts/make-orig makes the three tarballs, the same as for the Debian package.
 # The third is the upstream sherpa-onnx archive byte for byte, so makepkg can also
 # download it. copyright is debian/copyright, which scripts/gen-copyright makes
 # from the same crates.
 source=("${pkgbase}_$pkgver.orig.tar.xz"
         "${pkgbase}_$pkgver.orig-vendor.tar.xz"
-        "${pkgbase}_$pkgver.orig-sherpaonnx.tar.bz2::https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/$_sherpa.tar.bz2"
+        "${pkgbase}_$pkgver.orig-sherpaonnx.tar.bz2::https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/$_sherpa.tar.bz2"
         copyright)
 # The main tarball holds this file, and it, the vendor tarball and copyright change
 # with commits and with Cargo.lock, so their sums cannot be pinned here:
@@ -28,7 +28,7 @@ source=("${pkgbase}_$pkgver.orig.tar.xz"
 # the pin.
 sha256sums=('SKIP'
             'SKIP'
-            '36f2ebd0b9aa09248ff6461a30dcb7edfe7eecf2deb67dfb0ceb3aaf4906051f'
+            '31bb4ea43502323c734f9203aa9ba3f15a6c605b8a9e303eabf9de36f310a562'
             'SKIP')
 
 _cargo_env() {
@@ -72,20 +72,9 @@ directory = "$srcdir/vendor"
 offline = true
 EOF
 
-  # The sherpa-onnx-sys build script still links espeak-ng, piper_phonemize and
-  # ucd (the GPL text-to-speech code), so they get empty archives here, as in
-  # scripts/sherpa-onnx.
   rm -rf sherpa-lib
   mkdir sherpa-lib
   ln -s "$srcdir/$_sherpa"/lib/*.a sherpa-lib/
-  local name
-  for name in espeak-ng piper_phonemize ucd; do
-    if [[ -e $_sherpa/lib/lib$name.a ]]; then
-      echo "$_sherpa/lib/lib$name.a exists: not the no-TTS archive" >&2
-      return 1
-    fi
-    ar rcs "sherpa-lib/lib$name.a"
-  done
 }
 
 build() {

@@ -33,18 +33,10 @@ debian/cargo-home/config.toml:
 	mkdir -p $(@D)
 	printf '[source.crates-io]\nreplace-with = "vendored-sources"\n[source.vendored-sources]\ndirectory = "%s"\n[net]\noffline = true\n' "$(CURDIR)/vendor" >$@
 
-# sherpaonnx/ is the no-TTS archive. The sherpa-onnx-sys build script still links
-# espeak-ng, piper_phonemize and ucd (the GPL text-to-speech code), so they get
-# empty archives here, as in scripts/sherpa-onnx.
+# sherpaonnx/ is the no-TTS archive.
 debian/sherpa-lib/stamp:
 	mkdir -p $(@D)
 	ln -sf $(CURDIR)/sherpaonnx/lib/*.a $(@D)/
-	set -e; for n in espeak-ng piper_phonemize ucd; do \
-	  if [ -e sherpaonnx/lib/lib$$n.a ]; then \
-	    echo "sherpaonnx/lib/lib$$n.a exists: not the no-TTS archive" >&2; exit 1; \
-	  fi; \
-	  ar rcs $(@D)/lib$$n.a; \
-	done
 	touch $@
 
 # The workspace needs Rust 1.89 (rust-version in Cargo.toml). Stop before the long

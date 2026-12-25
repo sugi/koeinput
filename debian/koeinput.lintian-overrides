@@ -12,5 +12,5 @@ spelling-error-in-binary upto up to [usr/libexec/koeinput/koeinput-daemon]
 # A string in the prebuilt simple-sentencepiece library (sherpaonnx/lib/libssentencepiece_core.a).
 spelling-error-in-binary seperate separate [usr/bin/koeinput]
 spelling-error-in-binary seperate separate [usr/libexec/koeinput/koeinput-daemon]
-# A panic message in the vendored ureq crate (vendor/ureq-3.4.2/src/timings.rs).
+# A panic message in the vendored ureq crate (vendor/ureq-3.6.0/src/timings.rs).
 spelling-error-in-binary preceeding preceding [usr/bin/koeinput]

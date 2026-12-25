@@ -11,14 +11,13 @@ scripts/dev cargo build --release --workspace
 ## sherpa-onnx libraries
 
 KoeInput links sherpa-onnx statically from an upstream prebuilt archive.
-The default archive also contains the text-to-speech libraries espeak-ng and ucd-tools (GPL-3.0-or-later), which would put GPL code into our binaries.
-KoeInput does not use text to speech, so every build uses the upstream no-TTS archive instead.
+KoeInput does not use text to speech, so every build uses the upstream no-TTS archive.
+Before v2.0.0, the default archive also contained the text-to-speech libraries espeak-ng and ucd-tools (GPL-3.0-or-later), which would have put GPL code into our binaries. Upstream removed them in v2.0.0.
 
 - `packaging/sherpa-onnx.env` pins the archive: file name, URL, size, SHA-256 and the top directory inside it.
 - `scripts/sherpa-onnx` downloads the archive once into `work/cache/sherpa-onnx/`, checks its size and SHA-256, extracts it and prints the `lib/` path. It refuses a file that does not match the pin.
   Without network, give it a copy you downloaded elsewhere: `scripts/sherpa-onnx --from-file <archive>`.
 - `scripts/dev` runs `scripts/sherpa-onnx` before every container run and sets `SHERPA_ONNX_LIB_DIR` to that `lib/` directory. The `sherpa-onnx-sys` build script then uses it and downloads nothing.
-- That build script always links `espeak-ng`, `piper_phonemize` and `ucd`. The no-TTS archive has none of them, so `scripts/sherpa-onnx` adds three empty archives with these names.
 - `scripts/check-no-gpl` fails when a binary contains espeak-ng, ucd-tools or piper-phonemize symbols. It reads the symbol table, so run it on binaries that are not stripped:
 
   ```sh
@@ -31,7 +30,7 @@ To update the pin (the archive version must match the `sherpa-onnx` crate versio
 
 1. Change `sherpa-onnx = "=X.Y.Z"` in `crates/core/Cargo.toml`.
 2. Put the new no-TTS archive's file name, URL, size, SHA-256 and top directory (`tar -tjf <archive> | head -1`) into `packaging/sherpa-onnx.env`. Upstream ships no checksum file; compare your `sha256sum` with the `digest` of the asset in `https://api.github.com/repos/k2-fsa/sherpa-onnx/releases/tags/vX.Y.Z`.
-3. Check the list of libraries that the new `sherpa-onnx-sys` `build.rs` links. Each one must be in the archive or get an empty stub in `scripts/sherpa-onnx`.
+3. Check the list of libraries that the new `sherpa-onnx-sys` `build.rs` links. Each one must be in the archive.
 4. Build, run `scripts/check-no-gpl` on both binaries, and run the model tests.
 
 Cargo rebuilds `sherpa-onnx-sys` when `SHERPA_ONNX_LIB_DIR` changes, not when files inside the directory change. The directory name contains the version, so a new pin triggers the rebuild.

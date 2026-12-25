@@ -278,9 +278,12 @@ Notes:
 
 Decided for M3 on 2026-10-18 (details in [the M3 spec](superpowers/specs/2026-10-18-m3-debian-packaging-design.md)):
 
-- **Decided**: Every build, for development and for packages, uses the upstream sherpa-onnx static archive without text to speech (`no-tts`, v1.13.8), pinned by size and SHA-256 in `packaging/sherpa-onnx.env`.
-  The default archive links espeak-ng and ucd-tools (GPL-3.0-or-later) into both binaries, although KoeInput never uses text to speech. Binaries built from it could only be shipped under GPL terms.
+- **Decided**: Every build, for development and for packages, uses the upstream sherpa-onnx static archive without text to speech (`no-tts`, v2.0.4), pinned by size and SHA-256 in `packaging/sherpa-onnx.env`.
+  When this was decided (v1.13.8), the default archive linked espeak-ng and ucd-tools (GPL-3.0-or-later) into both binaries, although KoeInput never uses text to speech. Binaries built from it could only be shipped under GPL terms.
   `scripts/check-no-gpl` fails the build if their symbols appear.
+  Upstream removed both libraries in v2.0.0. The build stays on the no-TTS archive, because KoeInput still uses no text to speech.
+  Measured on 2026-12-25 with `tools/measure-m4` (mode `split1000`), v1.13.8 against v2.0.4: the final text changed in 18 of 42 recordings, and the CER of the read sentences went from 27.8% to 28.8%, inside the 95% interval of both runs (3 sentences better, 5 worse). v2.0.0 changed how it computes the audio features of NeMo models such as parakeet-ja ([pull request](https://github.com/k2-fsa/sherpa-onnx/pull/3999)), which is the likely reason.
+- **Decided**: Model downloads use `ring` for TLS. ureq 3.6 switched its default to aws-lc, a large C library that would add build time and licenses to every package. ring has no post-quantum key exchange, which does not matter for public files checked against a SHA-256.
 - **Decided**: The packages are amd64 only. The upstream archive exists only for x86_64 Linux; arm64 would need sherpa-onnx built from source, which is not planned.
 - **Decided**: Accept the binary size for the first release. Both binaries embed ONNX Runtime (66 MiB installed, a 19 MB `.deb`), because `koeinput transcribe` runs the recognizer in its own process. Running `transcribe` through the daemon would halve the size; revisit if size matters.
 - **Decided**: Packages build with the distribution's Rust (rustc 1.89 or newer). Debian 13 has 1.85, so the Debian 13 build takes `rustc` and `cargo` from trixie-backports. The development image keeps its own Rust.

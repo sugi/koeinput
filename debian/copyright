@@ -14,14 +14,16 @@ License: MIT
 Comment: Copies of the license files of the code in sherpaonnx/, taken from each
  project's repository (see packaging/licenses/README).
 
-Files: packaging/licenses/sherpa-onnx-1.13.8-LICENSE
- packaging/licenses/kaldi-native-fbank-1.22.3-LICENSE
- packaging/licenses/kaldi-decoder-0.3.0-LICENSE
- packaging/licenses/kaldifst-1.8.0-LICENSE
+Files: packaging/licenses/sherpa-onnx-2.0.4-LICENSE
+ packaging/licenses/kaldi-native-fbank-1.23.3-LICENSE
+ packaging/licenses/kaldi-decoder-0.6.5-LICENSE
+ packaging/licenses/kaldi-hmm-gmm-1.4.0-LICENSE
+ packaging/licenses/kaldi_native_io-1.23.2-LICENSE
+ packaging/licenses/kaldifst-1.9.2-LICENSE
 Copyright: Xiaomi Corporation and other contributors
 License: Apache-2.0
 
-Files: packaging/licenses/openfst-1.8.5-2026-07-09-COPYING
+Files: packaging/licenses/openfst-1.8.5-2026-11-21-COPYING
 Copyright: 2005-2026 Google LLC
 License: Apache-2.0
 
@@ -50,6 +52,12 @@ Files: packaging/licenses/nlohmann-json-3.12.0-LICENSE.MIT
 Copyright: 2013-2025 Niels Lohmann
 License: MIT
 
+Files: packaging/licenses/utf8proc-2.12.0-LICENSE.md
+Copyright: 2009, 2013 Public Software Group e. V., Berlin, Germany
+ 2014-2021 Steven G. Johnson, Jiahao Chen, Tony Kelman, Jonas Fonseca and other contributors
+ 1991-2007 Unicode, Inc.
+License: MIT and Unicode-DFS-2015
+
 Files: packaging/licenses/eigen-5.0.1-*
 Copyright: the Eigen authors
 License: MPL-2.0
@@ -62,51 +70,47 @@ Files: vendor/adler2-2.0.1/*
 Copyright: Copyright (C) Jonas Schievink <jonasschievink@gmail.com>
 License: 0BSD or MIT or Apache-2.0
 
-Files: vendor/aes-0.8.4/*
-Copyright: Copyright (c) 2018 Artyom Pavlov
+Files: vendor/aes-0.9.4/*
+Copyright: Copyright (c) 2018-2024 The RustCrypto Project Developers
+ Copyright (c) 2018 Artyom Pavlov
 License: MIT or Apache-2.0
 
 Files: vendor/aho-corasick-1.1.5/*
 Copyright: Copyright (c) 2015 Andrew Gallant
 License: Unlicense or MIT
 
-Files: vendor/anstream-1.0.0/*
+Files: vendor/anstream-1.0.1/*
+Copyright: Copyright Individual contributors
+ Copyright (c) Individual contributors
+License: MIT or Apache-2.0
+
+Files: vendor/anstyle-1.0.15/*
 Copyright: Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/anstyle-1.0.14/*
+Files: vendor/anstyle-parse-1.0.1/*
 Copyright: Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/anstyle-parse-1.0.0/*
+Files: vendor/anstyle-query-1.1.6/*
 Copyright: Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/anstyle-query-1.1.5/*
-Copyright: Copyright (c) Individual contributors
-License: MIT or Apache-2.0
-
-Files: vendor/anstyle-wincon-3.0.11/*
+Files: vendor/anstyle-wincon-3.0.12/*
 Copyright: Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/anyhow-1.0.104/*
+Files: vendor/anyhow-1.0.105/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
-
-Files: vendor/arbitrary-1.5.0/*
-Copyright: Copyright (c) 2019 Manish Goregaokar
-License: MIT or Apache-2.0
-Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
- src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
 Files: vendor/async-trait-0.1.92/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/autocfg-1.5.1/*
+Files: vendor/autocfg-1.5.2/*
 Copyright: Copyright (c) 2018 Josh Stone
 License: Apache-2.0 or MIT
 
@@ -122,32 +126,20 @@ Files: vendor/bitflags-2.13.2/*
 Copyright: Copyright (c) 2014 The Rust Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/block-buffer-0.10.4/*
-Copyright: Copyright (c) 2018-2019 The RustCrypto Project Developers
-License: MIT or Apache-2.0
-
-Files: vendor/block-buffer-0.12.1/*
+Files: vendor/block-buffer-0.12.3/*
 Copyright: Copyright (c) 2018-2025 The RustCrypto Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/bumpalo-3.20.3/*
+Files: vendor/bumpalo-3.20.4/*
 Copyright: Copyright (c) 2019 Nick Fitzgerald
 License: MIT or Apache-2.0
 
-Files: vendor/byteorder-1.5.0/*
-Copyright: Copyright (c) 2015 Andrew Gallant
-License: Unlicense or MIT
-
-Files: vendor/bytes-1.12.1/*
+Files: vendor/bytes-1.12.2/*
 Copyright: Copyright (c) 2018 Carl Lerche
 License: MIT
 
 Files: vendor/bzip2-0.4.4/*
 Copyright: Copyright (c) 2014 Alex Crichton
-License: MIT or Apache-2.0
-
-Files: vendor/bzip2-0.5.2/*
-Copyright: Copyright (c) 2014-2025 Alex Crichton and Contributors
 License: MIT or Apache-2.0
 
 Files: vendor/bzip2-0.6.1/*
@@ -167,7 +159,7 @@ Comment: bzip2 1.0.8, bundled by bzip2-sys.
  bzdiff, bzgrep and bzmore are adapted from gzip's zdiff, zgrep and zmore
  and state no license of their own; bzip2-sys does not use them.
 
-Files: vendor/cc-1.8.0/*
+Files: vendor/cc-1.15.0/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 
@@ -175,63 +167,66 @@ Files: vendor/cfg-if-1.0.5/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 
-Files: vendor/cipher-0.4.4/*
-Copyright: Copyright (c) 2016-2020 RustCrypto Developers
+Files: vendor/cfg_aliases-0.2.2/*
+Copyright: Copyright (c) 2020 Katharos Technology
+License: MIT
+Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
+ src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
+
+Files: vendor/cipher-0.5.3/*
+Copyright: Copyright (c) 2016-2025 RustCrypto Developers
 License: MIT or Apache-2.0
 
-Files: vendor/clap-4.6.7/*
+Files: vendor/clap-4.6.10/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/clap_builder-4.6.7/*
+Files: vendor/clap_builder-4.6.10/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/clap_derive-4.6.7/*
+Files: vendor/clap_derive-4.6.9/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/clap_lex-1.1.1/*
+Files: vendor/clap_lex-1.1.2/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/clap_mangen-0.3.3/*
+Files: vendor/clap_mangen-0.3.4/*
+Copyright: Copyright Individual contributors
+ Copyright (c) Individual contributors
+License: MIT or Apache-2.0
+
+Files: vendor/cmov-0.5.4/*
+Copyright: Copyright (c) 2022-2026 The RustCrypto Project Developers
+License: Apache-2.0 or MIT
+
+Files: vendor/colorchoice-1.0.6/*
 Copyright: Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/colorchoice-1.0.5/*
-Copyright: Copyright (c) Individual contributors
-License: MIT or Apache-2.0
-
-Files: vendor/const-oid-0.10.2/*
+Files: vendor/const-oid-0.10.3/*
 Copyright: Copyright (c) 2020-2026 The RustCrypto Project Developers
 License: Apache-2.0 or MIT
 
-Files: vendor/constant_time_eq-0.3.1/*
+Files: vendor/constant_time_eq-0.6.2/*
 Copyright: Cesar Eduardo Barros <cesarb@cesarb.eti.br>
 License: CC0-1.0 or MIT-0 or Apache-2.0
 
-Files: vendor/cpufeatures-0.2.17/*
-Copyright: Copyright (c) 2020-2025 The RustCrypto Project Developers
+Files: vendor/cpubits-0.1.1/*
+Copyright: Copyright (c) 2023-2026 The RustCrypto Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/cpufeatures-0.3.1/*
+Files: vendor/cpufeatures-0.3.2/*
 Copyright: Copyright (c) 2020-2026 The RustCrypto Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/crc-3.4.0/*
-Copyright: Copyright (c) 2017 crc-rs Developers
-License: MIT or Apache-2.0
-
-Files: vendor/crc-catalog-2.5.0/*
-Copyright: Akhil Velagapudi <akhilvelagapudi@gmail.com>
-License: MIT or Apache-2.0
-
-Files: vendor/crc32fast-1.5.2/*
+Files: vendor/crc32fast-1.5.6/*
 Copyright: Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
 License: MIT or Apache-2.0
 
@@ -263,13 +258,13 @@ Files: vendor/crossbeam-utils-0.8.23/*
 Copyright: Copyright (c) 2019 The Crossbeam Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/crypto-common-0.1.7/*
-Copyright: Copyright (c) 2021 RustCrypto Developers
-License: MIT or Apache-2.0
-
 Files: vendor/crypto-common-0.2.2/*
 Copyright: Copyright (c) 2021-2026 RustCrypto Developers
 License: MIT or Apache-2.0
+
+Files: vendor/ctutils-0.4.9/*
+Copyright: Copyright (c) 2025-2026 The RustCrypto Project Developers
+License: Apache-2.0 or MIT
 
 Files: vendor/deflate64-0.1.12/*
 Copyright: Copyright (c) .NET Foundation and Contributors
@@ -279,16 +274,6 @@ License: MIT
 Files: vendor/deranged-0.5.9/*
 Copyright: Copyright 2024 Jacob Pratt et al.
  Copyright (c) 2024 Jacob Pratt et al.
-License: MIT or Apache-2.0
-
-Files: vendor/derive_arbitrary-1.5.0/*
-Copyright: Copyright (c) 2019 Manish Goregaokar
-License: MIT or Apache-2.0
-Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
- src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
-
-Files: vendor/digest-0.10.7/*
-Copyright: Copyright (c) 2017 Artyom Pavlov
 License: MIT or Apache-2.0
 
 Files: vendor/digest-0.11.3/*
@@ -308,7 +293,7 @@ Files: vendor/equivalent-1.0.3/*
 Copyright: Copyright (c) 2016--2023
 License: Apache-2.0 or MIT
 
-Files: vendor/errno-0.3.14/*
+Files: vendor/errno-0.3.15/*
 Copyright: Copyright (c) 2014 Chris Wong
 License: MIT or Apache-2.0
 
@@ -316,19 +301,19 @@ Files: vendor/fastrand-2.5.0/*
 Copyright: Stjepan Glavina <stjepang@gmail.com>
 License: Apache-2.0 or MIT
 
-Files: vendor/filetime-0.2.29/*
+Files: vendor/filetime-0.2.30/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 
-Files: vendor/find-msvc-tools-0.1.14/*
+Files: vendor/find-msvc-tools-0.1.18/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 
-Files: vendor/flate2-1.1.10/*
+Files: vendor/flate2-1.1.11/*
 Copyright: Copyright (c) 2014-2026 Alex Crichton
 License: MIT or Apache-2.0
 
-Files: vendor/form_urlencoded-1.2.2/*
+Files: vendor/form_urlencoded-1.2.3/*
 Copyright: Copyright (c) 2013-2016 The rust-url developers
 License: MIT or Apache-2.0
 
@@ -357,26 +342,17 @@ Copyright: Copyright (c) 2016 Alex Crichton
  Copyright (c) 2017 The Tokio Authors
 License: MIT or Apache-2.0
 
-Files: vendor/generic-array-0.14.7/*
-Copyright: Copyright (c) 2015 Bartłomiej Kamiński
-License: MIT
-
 Files: vendor/getrandom-0.2.17/*
 Copyright: Copyright (c) 2018-2024 The rust-random Project Developers
  Copyright (c) 2014 The Rust Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/getrandom-0.3.4/*
-Copyright: Copyright (c) 2018-2025 The rust-random Project Developers
- Copyright (c) 2014 The Rust Project Developers
-License: MIT or Apache-2.0
-
-Files: vendor/getrandom-0.4.3/*
+Files: vendor/getrandom-0.4.4/*
 Copyright: Copyright (c) 2018-2026 The rust-random Project Developers
  Copyright (c) 2014 The Rust Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/hashbrown-0.17.1/*
+Files: vendor/hashbrown-0.17.2/*
 Copyright: Copyright (c) 2016 Amanieu d'Antras
 License: MIT or Apache-2.0
 
@@ -389,7 +365,7 @@ Copyright: Copyright (c) 2013-2014 The Rust Project Developers.
  Copyright (c) 2015-2020 The rust-hex Developers
 License: MIT or Apache-2.0
 
-Files: vendor/hmac-0.12.1/*
+Files: vendor/hmac-0.13.0/*
 Copyright: Copyright (c) 2017 Artyom Pavlov
 License: MIT or Apache-2.0
 
@@ -397,7 +373,7 @@ Files: vendor/hound-3.5.1/*
 Copyright: Ruud van Asseldonk <dev@veniogames.com>
 License: Apache-2.0
 
-Files: vendor/http-1.5.0/*
+Files: vendor/http-1.6.0/*
 Copyright: Copyright 2017 http-rs authors
  Copyright (c) 2017 http-rs authors
 License: MIT or Apache-2.0
@@ -406,41 +382,41 @@ Files: vendor/httparse-1.10.1/*
 Copyright: Copyright (c) 2015-2025 Sean McArthur
 License: MIT or Apache-2.0
 
-Files: vendor/hybrid-array-0.4.15/*
+Files: vendor/hybrid-array-0.4.16/*
 Copyright: Copyright (c) 2022-2026 The RustCrypto Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/icu_collections-2.3.0/*
+Files: vendor/icu_collections-2.4.0/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/icu_locale_core-2.3.0/*
+Files: vendor/icu_locale_core-2.4.0/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/icu_normalizer-2.3.0/*
+Files: vendor/icu_normalizer-2.4.0/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/icu_normalizer_data-2.3.0/*
+Files: vendor/icu_normalizer_data-2.4.0/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/icu_properties-2.3.0/*
+Files: vendor/icu_properties-2.4.0/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/icu_properties_data-2.3.0/*
+Files: vendor/icu_properties_data-2.4.0/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/icu_provider-2.3.1/*
+Files: vendor/icu_provider-2.4.0/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
@@ -453,12 +429,12 @@ Files: vendor/idna_adapter-1.2.2/*
 Copyright: Copyright (c) The rust-url developers
 License: Apache-2.0 or MIT
 
-Files: vendor/indexmap-2.14.2/*
+Files: vendor/indexmap-2.15.0/*
 Copyright: Copyright (c) 2016--2017
 License: Apache-2.0 or MIT
 
-Files: vendor/inout-0.1.4/*
-Copyright: Copyright (c) 2022 The RustCrypto Project Developers
+Files: vendor/inout-0.2.6/*
+Copyright: Copyright (c) 2022-2025 The RustCrypto Project Developers
  Copyright (c) 2022 Artyom Pavlov
 License: MIT or Apache-2.0
 
@@ -466,15 +442,15 @@ Files: vendor/is_terminal_polyfill-1.70.2/*
 Copyright: Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/itoa-1.0.18/*
+Files: vendor/itoa-1.0.19/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/jobserver-0.1.35/*
+Files: vendor/jobserver-0.1.36/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 
-Files: vendor/js-sys-0.3.106/*
+Files: vendor/js-sys-0.3.108/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
@@ -484,14 +460,14 @@ Files: vendor/lazy_static-1.5.1/*
 Copyright: Marvin Löbel <loebel.marvin@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/libbz2-rs-sys-0.2.5/*
+Files: vendor/libbz2-rs-sys-0.2.8/*
 Copyright: Copyright (C) 1996-2021 Julian R Seward.
  Copyright (C) 2019-2020 Federico Mena Quintero
  Copyright (C) 2021 Micah Snyder
  Copyright (C) 2024-2025 Trifecta Tech Foundation and contributors
 License: bzip2-1.0.6
 
-Files: vendor/libc-0.2.191/*
+Files: vendor/libc-0.2.192/*
 Copyright: Copyright (c) The Rust Project Developers
 License: MIT or Apache-2.0
 
@@ -520,72 +496,19 @@ Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/log-0.4.34/*
+Files: vendor/log-0.4.35/*
 Copyright: Copyright (c) 2014 The Rust Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/lzma-rs-0.3.0/*
-Copyright: Copyright (c) 2017 - 2018 Guillaume Endignoux
-License: MIT
-
-Files: vendor/lzma-sys-0.1.20/*
-Copyright: Copyright (c) 2016 Alex Crichton
-License: MIT or Apache-2.0
-
-Files: vendor/lzma-sys-0.1.20/xz-5.2/*
-Copyright: Lasse Collin and the other XZ Utils authors (see xz-5.2/AUTHORS)
-License: public-domain
-Comment: XZ Utils 5.2, bundled by lzma-sys. lzma-sys builds only liblzma, which is
- in the public domain.
- It is a build dependency of sherpa-onnx-sys; nothing of it is linked
- into the KoeInput binaries.
- The files in the next paragraphs are under other licenses; they are
- build files, the getopt replacement and scripts, which are not built.
-
-Files: vendor/lzma-sys-0.1.20/xz-5.2/Doxyfile.in
- vendor/lzma-sys-0.1.20/xz-5.2/extra/scanlzma/scanlzma.c
- vendor/lzma-sys-0.1.20/xz-5.2/lib/Makefile.am
- vendor/lzma-sys-0.1.20/xz-5.2/lib/getopt_int.h
- vendor/lzma-sys-0.1.20/xz-5.2/src/scripts/xzdiff.*
- vendor/lzma-sys-0.1.20/xz-5.2/src/scripts/xzgrep.*
- vendor/lzma-sys-0.1.20/xz-5.2/src/scripts/xzless.in
- vendor/lzma-sys-0.1.20/xz-5.2/src/scripts/xzmore.*
-Copyright: 1989-2007 Free Software Foundation, Inc.
- 1993 Jean-loup Gailly
- 1997-2007 Dimitri van Heesch
- 2006 Timo Lindfors
-License: GPL-2.0-or-later
-
-Files: vendor/lzma-sys-0.1.20/xz-5.2/lib/getopt.c
- vendor/lzma-sys-0.1.20/xz-5.2/lib/getopt.in.h
- vendor/lzma-sys-0.1.20/xz-5.2/lib/getopt1.c
-Copyright: 1987-2006 Free Software Foundation, Inc.
-License: LGPL-2.1-or-later
-
-Files: vendor/lzma-sys-0.1.20/xz-5.2/m4/ax_pthread.m4
-Copyright: 2008 Steven G. Johnson
- 2011 Daniel Richard G.
- 2019 Marc Stevens
-License: GPL-3.0-or-later with Autoconf-exception-macro exception
-
-Files: vendor/lzma-sys-0.1.20/xz-5.2/m4/getopt.m4
- vendor/lzma-sys-0.1.20/xz-5.2/m4/posix-shell.m4
- vendor/lzma-sys-0.1.20/xz-5.2/m4/visibility.m4
-Copyright: 2002-2020 Free Software Foundation, Inc.
-License: FSFULLR
-
-Files: vendor/lzma-sys-0.1.20/xz-5.2/INSTALL.generic
- vendor/lzma-sys-0.1.20/xz-5.2/m4/ax_check_capsicum.m4
-Copyright: 1994-2016 Free Software Foundation, Inc.
- 2014 Google Inc.
- 2015 Lasse Collin
-License: FSFAP
+Files: vendor/lzma-rust2-0.26.1/*
+Copyright: lzma-rust2 contributors
+License: Apache-2.0
 
 Files: vendor/matchers-0.2.0/*
 Copyright: Copyright (c) 2019 Eliza Weisman
 License: MIT
 
-Files: vendor/memchr-2.8.3/*
+Files: vendor/memchr-2.8.4/*
 Copyright: Copyright (c) 2015 Andrew Gallant
 License: Unlicense or MIT
 
@@ -603,9 +526,15 @@ Copyright: Copyright 2013-2014 RAD Game Tools and Valve Software
  Copyright (c) 2020 Frommi
 License: MIT or Zlib or Apache-2.0
 
-Files: vendor/mio-1.2.4/*
+Files: vendor/mio-1.2.6/*
 Copyright: Copyright (c) 2014 Carl Lerche and other MIO contributors
 License: MIT
+
+Files: vendor/nix-0.32.0/*
+Copyright: Copyright (c) 2015 Carl Lerche + nix-rust Authors
+License: MIT
+Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
+ src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
 Files: vendor/nu-ansi-term-0.50.3/*
 Copyright: Copyright (c) 2014 Benjamin Sago
@@ -634,12 +563,12 @@ License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/ordered-stream-0.2.0/*
+Files: vendor/ordered-stream-0.2.1/*
 Copyright: Daniel De Graaf <code@danieldg.net>
- Zeeshan Ali Khan <zeeshanak@gnome.org>
+ Zeeshan Ali Khan <zeenix@z-gala.xyz>
 License: MIT or Apache-2.0
 
-Files: vendor/pbkdf2-0.12.2/*
+Files: vendor/pbkdf2-0.13.0/*
 Copyright: Copyright (c) 2017 Artyom Pavlov
  Copyright (c) 2018-2023 The RustCrypto Project Developers
 License: MIT or Apache-2.0
@@ -648,7 +577,7 @@ Files: vendor/percent-encoding-2.3.2/*
 Copyright: Copyright (c) 2013-2025 The rust-url developers
 License: MIT or Apache-2.0
 
-Files: vendor/pin-project-lite-0.2.17/*
+Files: vendor/pin-project-lite-0.2.19/*
 Copyright: pin-project-lite contributors
 License: Apache-2.0 or MIT
 
@@ -666,6 +595,10 @@ Copyright: Copyright 2023 Jacob Pratt et al.
  Copyright (c) 2023 Jacob Pratt et al.
 License: MIT or Apache-2.0
 
+Files: vendor/ppmd-rust-1.6.0/*
+Copyright: Copyright 2026 The ppmd-rust authors
+License: CC0-1.0 or MIT-0
+
 Files: vendor/proc-macro2-1.0.107/*
 Copyright: David Tolnay <dtolnay@gmail.com>
  Alex Crichton <alex@alexcrichton.com>
@@ -675,27 +608,21 @@ Files: vendor/quote-1.0.47/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/r-efi-5.3.0/*
+Files: vendor/r-efi-7.2.0/*
 Copyright: r-efi contributors
 License: MIT or Apache-2.0 or LGPL-2.1-or-later
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/r-efi-6.0.0/*
-Copyright: r-efi contributors
-License: MIT or Apache-2.0 or LGPL-2.1-or-later
-Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
- src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
-
-Files: vendor/regex-1.13.1/*
+Files: vendor/regex-1.13.2/*
 Copyright: Copyright (c) 2014 The Rust Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/regex-automata-0.4.18/*
+Files: vendor/regex-automata-0.4.19/*
 Copyright: Copyright (c) 2014 The Rust Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/regex-syntax-0.8.11/*
+Files: vendor/regex-syntax-0.8.12/*
 Copyright: Copyright (c) 2014 The Rust Project Developers
  Copyright © 1991-2018 Unicode, Inc. All rights reserved.
 License: MIT or Apache-2.0
@@ -711,46 +638,44 @@ Files: vendor/roff-1.1.1/*
 Copyright: Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/rustix-1.1.5/*
+Files: vendor/rustix-1.1.7/*
 Copyright: Copyrights in the `rustix` project are retained by their contributors.
 License: Apache-2.0 with LLVM exception or Apache-2.0 or MIT
 
-Files: vendor/rustls-0.23.46/*
+Files: vendor/rustls-0.23.49/*
 Copyright: Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
  Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 License: Apache-2.0 or ISC or MIT
 
-Files: vendor/rustls-pki-types-1.15.1/*
+Files: vendor/rustls-pki-types-1.16.0/*
 Copyright: Copyright 2023 Dirkjan Ochtman
  Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
 License: MIT or Apache-2.0
 
-Files: vendor/rustls-webpki-0.103.15/*
+Files: vendor/rustls-webpki-0.103.17/*
 Copyright: Copyright 2015 Brian Smith.
 License: ISC
 
 Files: vendor/rustversion-1.0.23/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
-Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
- src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/serde-1.0.229/*
+Files: vendor/serde-1.0.230/*
 Copyright: Erick Tryzelaar <erick.tryzelaar@gmail.com>
  David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/serde_core-1.0.229/*
+Files: vendor/serde_core-1.0.230/*
 Copyright: Erick Tryzelaar <erick.tryzelaar@gmail.com>
  David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/serde_derive-1.0.229/*
+Files: vendor/serde_derive-1.0.230/*
 Copyright: Erick Tryzelaar <erick.tryzelaar@gmail.com>
  David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/serde_json-1.0.154/*
+Files: vendor/serde_json-1.0.157/*
 Copyright: serde_json contributors
 License: MIT or Apache-2.0
 
@@ -758,18 +683,19 @@ Files: vendor/serde_repr-0.1.21/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/serde_spanned-1.1.2/*
+Files: vendor/serde_spanned-1.1.3/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/sha1-0.10.7/*
-Copyright: Copyright (c) 2006-2009 Graydon Hoare
- Copyright (c) 2009-2013 Mozilla Foundation
+Files: vendor/sha1-0.11.0/*
+Copyright: Copyright (c) 2016-2026 The RustCrypto Project Developers
  Copyright (c) 2016 Artyom Pavlov
+ Copyright (c) 2009-2013 Mozilla Foundation
+ Copyright (c) 2006-2009 Graydon Hoare
 License: MIT or Apache-2.0
 
-Files: vendor/sha2-0.11.1/*
+Files: vendor/sha2-0.11.3/*
 Copyright: Copyright (c) 2016-2026 The RustCrypto Project Developers
  Copyright (c) 2016 Artyom Pavlov
  Copyright (c) 2009-2013 Mozilla Foundation
@@ -780,11 +706,11 @@ Files: vendor/sharded-slab-0.1.7/*
 Copyright: Copyright (c) 2019 Eliza Weisman
 License: MIT
 
-Files: vendor/sherpa-onnx-1.13.8/*
+Files: vendor/sherpa-onnx-2.0.4/*
 Copyright: sherpa-onnx contributors
 License: Apache-2.0
 
-Files: vendor/sherpa-onnx-sys-1.13.8/*
+Files: vendor/sherpa-onnx-sys-2.0.4/*
 Copyright: sherpa-onnx-sys contributors
 License: Apache-2.0
 
@@ -793,7 +719,7 @@ Copyright: Copyright 2015 Nicholas Allegra (comex).
  Copyright (c) 2015 Nicholas Allegra (comex).
 License: MIT or Apache-2.0
 
-Files: vendor/signal-hook-registry-1.4.8/*
+Files: vendor/signal-hook-registry-1.4.9/*
 Copyright: Copyright (c) 2017 tokio-jsonrpc developers
 License: MIT or Apache-2.0
 
@@ -805,11 +731,11 @@ Files: vendor/slab-0.4.12/*
 Copyright: Copyright (c) 2019 Carl Lerche
 License: MIT
 
-Files: vendor/smallvec-1.16.3/*
+Files: vendor/smallvec-1.16.7/*
 Copyright: Copyright (c) 2018 The Servo Project Developers
 License: MIT or Apache-2.0
 
-Files: vendor/socket2-0.6.5/*
+Files: vendor/socket2-0.6.7/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 
@@ -832,7 +758,7 @@ Files: vendor/syn-2.0.119/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/syn-3.0.9/*
+Files: vendor/syn-3.0.10/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
@@ -840,7 +766,7 @@ Files: vendor/synstructure-0.14.0/*
 Copyright: Copyright 2016 Nika Layzell
 License: MIT
 
-Files: vendor/tar-0.4.46/*
+Files: vendor/tar-0.4.47/*
 Copyright: Copyright (c) The tar-rs Project Contributors
 License: MIT or Apache-2.0
 
@@ -848,11 +774,11 @@ Files: vendor/tempfile-3.27.0/*
 Copyright: Copyright (c) 2015 Steven Allen
 License: MIT or Apache-2.0
 
-Files: vendor/thiserror-2.0.21/*
+Files: vendor/thiserror-2.0.24/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
-Files: vendor/thiserror-impl-2.0.21/*
+Files: vendor/thiserror-impl-2.0.24/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT or Apache-2.0
 
@@ -868,12 +794,12 @@ Files: vendor/time-core-0.1.9/*
 Copyright: Copyright (c) Jacob Pratt et al.
 License: MIT or Apache-2.0
 
-Files: vendor/tinystr-0.8.4/*
+Files: vendor/tinystr-0.8.5/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/tokio-1.53.3/*
+Files: vendor/tokio-1.55.0/*
 Copyright: Copyright (c) Tokio Contributors
 License: MIT
 
@@ -882,40 +808,40 @@ Copyright: Copyright (c) 2019 Yoshua Wuyts
  Copyright (c) Tokio Contributors
 License: MIT
 
-Files: vendor/toml-1.1.8+spec-1.1.0/*
+Files: vendor/toml-1.2.3+spec-1.1.0/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/toml_datetime-1.1.2+spec-1.1.0/*
+Files: vendor/toml_datetime-1.1.3+spec-1.1.0/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/toml_edit-0.25.17+spec-1.1.0/*
+Files: vendor/toml_edit-0.25.22+spec-1.1.0/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/toml_parser-1.1.5+spec-1.1.0/*
+Files: vendor/toml_parser-1.1.7+spec-1.1.0/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/toml_writer-1.1.3+spec-1.1.0/*
+Files: vendor/toml_writer-1.2.0+spec-1.1.0/*
 Copyright: Copyright Individual contributors
  Copyright (c) Individual contributors
 License: MIT or Apache-2.0
 
-Files: vendor/tracing-0.1.44/*
+Files: vendor/tracing-0.1.45/*
 Copyright: Copyright (c) 2019 Tokio Contributors
 License: MIT
 
-Files: vendor/tracing-attributes-0.1.31/*
+Files: vendor/tracing-attributes-0.1.32/*
 Copyright: Copyright (c) 2019 Tokio Contributors
 License: MIT
 
-Files: vendor/tracing-core-0.1.36/*
+Files: vendor/tracing-core-0.1.37/*
 Copyright: Copyright (c) 2019 Tokio Contributors
  Copyright (c) 2014 Mathijs van de Nes
 License: MIT
@@ -924,9 +850,13 @@ Files: vendor/tracing-log-0.2.0/*
 Copyright: Copyright (c) 2019 Tokio Contributors
 License: MIT
 
-Files: vendor/tracing-subscriber-0.3.23/*
+Files: vendor/tracing-subscriber-0.3.24/*
 Copyright: Copyright (c) 2019 Tokio Contributors
 License: MIT
+
+Files: vendor/typed-path-0.13.0/*
+Copyright: Chip Senkbeil <chip@senkbeil.org>
+License: MIT or Apache-2.0
 
 Files: vendor/typenum-1.20.1/*
 Copyright: Copyright 2014 Paho Lurie-Gregg
@@ -954,15 +884,15 @@ Copyright: Copyright (c) 2019 Martin Algesten
  Copyright (c) 2015 The rust-chunked-transfer Contributors
 License: MIT or Apache-2.0
 
-Files: vendor/ureq-3.4.2/*
+Files: vendor/ureq-3.6.0/*
 Copyright: Copyright (c) 2019 Martin Algesten
 License: MIT or Apache-2.0
 
-Files: vendor/ureq-proto-0.6.4/*
+Files: vendor/ureq-proto-0.7.2/*
 Copyright: Copyright 2022 Martin Algesten
 License: MIT or Apache-2.0
 
-Files: vendor/url-2.5.8/*
+Files: vendor/url-2.5.9/*
 Copyright: Copyright (c) 2013-2025 The rust-url developers
 License: MIT or Apache-2.0
 
@@ -971,7 +901,7 @@ Copyright: Simon Sapin <simon.sapin@exyr.org>
  Martin Algesten <martin@algesten.se>
 License: MIT or Apache-2.0
 
-Files: vendor/utf8_iter-1.0.4/*
+Files: vendor/utf8_iter-1.1.0/*
 Copyright: Copyright Mozilla Foundation
 License: Apache-2.0 or MIT
 
@@ -979,7 +909,11 @@ Files: vendor/utf8parse-0.2.2/*
 Copyright: Copyright (c) 2016 Joe Wilm
 License: Apache-2.0 or MIT
 
-Files: vendor/uuid-1.28.0/*
+Files: vendor/utf_types-1.0.0/*
+Copyright: Copyright Mozilla Foundation
+License: Apache-2.0 or MIT
+
+Files: vendor/uuid-1.30.0/*
 Copyright: Copyright (c) 2014 The Rust Project Developers
  Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
 License: Apache-2.0 or MIT
@@ -990,41 +924,31 @@ License: MIT
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/version_check-0.9.5/*
-Copyright: Copyright (c) 2017-2018 Sergio Benitez
-License: MIT or Apache-2.0
-
 Files: vendor/wasi-0.11.1+wasi-snapshot-preview1/*
 Copyright: The Cranelift Project Developers
 License: Apache-2.0 with LLVM exception or Apache-2.0 or MIT
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/wasip2-1.0.4+wasi-0.2.12/*
-Copyright: wasip2 contributors
-License: Apache-2.0 with LLVM exception or Apache-2.0 or MIT
-Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
- src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
-
-Files: vendor/wasm-bindgen-0.2.129/*
+Files: vendor/wasm-bindgen-0.2.131/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/wasm-bindgen-macro-0.2.129/*
+Files: vendor/wasm-bindgen-macro-0.2.131/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/wasm-bindgen-macro-support-0.2.129/*
+Files: vendor/wasm-bindgen-macro-support-0.2.131/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/wasm-bindgen-shared-0.2.129/*
+Files: vendor/wasm-bindgen-shared-0.2.131/*
 Copyright: Copyright (c) 2014 Alex Crichton
 License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
@@ -1034,7 +958,7 @@ Files: vendor/webpki-roots-0.26.11/*
 Copyright: webpki-roots contributors
 License: CDLA-Permissive-2.0
 
-Files: vendor/webpki-roots-1.0.9/*
+Files: vendor/webpki-roots-1.0.12/*
 Copyright: webpki-roots contributors
 License: CDLA-Permissive-2.0
 
@@ -1056,7 +980,19 @@ License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
+Files: vendor/windows-link-0.101.0/*
+Copyright: Copyright (c) Microsoft Corporation.
+License: MIT or Apache-2.0
+Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
+ src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
+
 Files: vendor/windows-link-0.2.1/*
+Copyright: Copyright (c) Microsoft Corporation.
+License: MIT or Apache-2.0
+Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
+ src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
+
+Files: vendor/windows-sys-0.101.0/*
 Copyright: Copyright (c) Microsoft Corporation.
 License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
@@ -1128,30 +1064,20 @@ License: MIT or Apache-2.0
 Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
  src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
-Files: vendor/winnow-1.0.4/*
+Files: vendor/winnow-1.0.5/*
 Copyright: winnow contributors
 License: MIT
-
-Files: vendor/wit-bindgen-0.57.1/*
-Copyright: Alex Crichton <alex@alexcrichton.com>
-License: Apache-2.0 with LLVM exception or Apache-2.0 or MIT
-Comment: Stub made by cargo-vendor-filterer: the crate's Cargo.toml and an empty
- src/lib.rs. The crate is not built for x86_64-unknown-linux-gnu.
 
 Files: vendor/writeable-0.6.4/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/xattr-1.6.1/*
+Files: vendor/xattr-1.7.0/*
 Copyright: Copyright (c) 2015 Steven Allen
 License: MIT or Apache-2.0
 
-Files: vendor/xz2-0.1.7/*
-Copyright: Copyright (c) 2016 Alex Crichton
-License: MIT or Apache-2.0
-
-Files: vendor/yoke-0.8.3/*
+Files: vendor/yoke-0.8.4/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
@@ -1161,19 +1087,19 @@ Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/zbus-6.0.0/*
+Files: vendor/zbus-6.8.0/*
 Copyright: Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 License: MIT
 
-Files: vendor/zbus_macros-6.0.0/*
+Files: vendor/zbus_macros-6.8.0/*
 Copyright: Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 License: MIT
 
-Files: vendor/zbus_utils-6.0.0/*
+Files: vendor/zbus_utils-6.2.0/*
 Copyright: Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 License: MIT
 
-Files: vendor/zcheapstr-1.1.0/*
+Files: vendor/zcheapstr-1.4.0/*
 Copyright: Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
 License: MIT
 
@@ -1187,7 +1113,7 @@ Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/zeroize-1.9.1/*
+Files: vendor/zeroize-1.9.2/*
 Copyright: Copyright (c) 2018-2026 The RustCrypto Project Developers
 License: Apache-2.0 or MIT
 
@@ -1200,21 +1126,21 @@ Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/zerovec-0.11.8/*
+Files: vendor/zerovec-0.11.9/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/zerovec-derive-0.11.6/*
+Files: vendor/zerovec-derive-0.11.7/*
 Copyright: Copyright © 2020-2024 Unicode, Inc.
  ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 License: Unicode-3.0
 
-Files: vendor/zip-2.6.1/*
+Files: vendor/zip-9.10.1/*
 Copyright: Copyright (c) 2014 Mathijs van de Nes
 License: MIT
 
-Files: vendor/zlib-rs-0.6.8/*
+Files: vendor/zlib-rs-0.6.10/*
 Copyright: (C) 2024 Trifecta Tech Foundation
 License: Zlib
 
@@ -1222,50 +1148,55 @@ Files: vendor/zmij-1.0.23/*
 Copyright: David Tolnay <dtolnay@gmail.com>
 License: MIT
 
+Files: vendor/zocket-0.2.1/*
+Copyright: Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
+License: MIT
+
 Files: vendor/zopfli-0.8.4/*
 Copyright: Copyright 2011 Google Inc.
 License: Apache-2.0
 
-Files: vendor/zruntime-0.2.0/*
+Files: vendor/zruntime-0.2.5/*
 Copyright: Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
  Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
 License: MIT
 
-Files: vendor/zstd-0.13.3/*
-Copyright: Copyright (c) 2016 Alexandre Bury
-License: MIT
-
-Files: vendor/zstd-safe-7.3.0/*
+Files: vendor/zstd-0.14.6/*
 Copyright: Copyright (c) 2026, Alexandre Bury
 License: BSD-3-Clause
 
-Files: vendor/zstd-sys-2.1.2+zstd.1.5.7/*
+Files: vendor/zstd-safe-8.5.0/*
 Copyright: Copyright (c) 2026, Alexandre Bury
+License: BSD-3-Clause
+
+Files: vendor/zstd-sys-2.2.1+zstd.1.6.0/*
+Copyright: Copyright (c) 2026, Alexandre Bury
+ Copyright (C) 2013-2016, Yann Collet.
  Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
-License: BSD-3-Clause
+License: BSD-3-Clause and BSD-2-Clause
 
-Files: vendor/zstd-sys-2.1.2+zstd.1.5.7/zstd/*
+Files: vendor/zstd-sys-2.2.1+zstd.1.6.0/zstd/*
 Copyright: Meta Platforms, Inc. and affiliates
  Yann Collet
  2016 Tino Reichardt
 License: BSD-3-Clause or GPL-2.0-only
-Comment: Zstandard 1.5.7, bundled by zstd-sys.
+Comment: Zstandard 1.6.0, bundled by zstd-sys.
  It is a build dependency of sherpa-onnx-sys; nothing of it is linked
  into the KoeInput binaries.
  Zstandard is dual-licensed; it is used here under BSD-3-Clause.
 
-Files: vendor/zstd-sys-2.1.2+zstd.1.5.7/zstd/lib/dictBuilder/divsufsort.c
- vendor/zstd-sys-2.1.2+zstd.1.5.7/zstd/lib/dictBuilder/divsufsort.h
+Files: vendor/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/dictBuilder/divsufsort.c
+ vendor/zstd-sys-2.2.1+zstd.1.6.0/zstd/lib/dictBuilder/divsufsort.h
 Copyright: 2003-2008 Yuta Mori
 License: MIT
 
-Files: vendor/zstd-sys-2.1.2+zstd.1.5.7/zstd/build/cmake/CMakeModules/JoinPaths.cmake
+Files: vendor/zstd-sys-2.2.1+zstd.1.6.0/zstd/build/cmake/CMakeModules/JoinPaths.cmake
 Copyright: 2020 Jan Tojnar
 License: MIT or CC0-1.0
 
 Files: sherpaonnx/*
-Copyright: Xiaomi Corporation and other contributors (sherpa-onnx, kaldi-native-fbank, kaldi-decoder, kaldifst)
- the Kaldi authors (code taken into kaldi-native-fbank, kaldi-decoder and kaldifst)
+Copyright: Xiaomi Corporation and other contributors (sherpa-onnx, kaldi-native-fbank, kaldi_native_io, kaldi-decoder, kaldi-hmm-gmm, kaldifst)
+ the Kaldi authors (code taken into kaldi-native-fbank, kaldi_native_io, kaldi-decoder, kaldi-hmm-gmm and kaldifst)
  Microsoft Corporation (ONNX Runtime)
  the authors of the third-party code in ONNX Runtime, listed in its ThirdPartyNotices
  2005-2026 Google LLC (OpenFst)
@@ -1275,30 +1206,35 @@ Copyright: Xiaomi Corporation and other contributors (sherpa-onnx, kaldi-native-
  2003-2010 Mark Borgerding (kissfft)
  2011 Daniel Müllner, 2018 Christoph Dalitz (hclust-cpp)
  2013-2025 Niels Lohmann (nlohmann/json)
+ 2009, 2013 Public Software Group e. V.; 2014-2021 Steven G. Johnson, Jiahao Chen, Tony Kelman, Jonas Fonseca and other contributors (utf8proc)
+ 1991-2007 Unicode, Inc. (Unicode data in utf8proc)
  the Eigen authors
-License: Apache-2.0 and MIT and BSD-2-Clause and BSD-3-Clause and BSL-1.0 and MPL-2.0 and Zlib
-Comment: Static libraries from the sherpa-onnx v1.13.8 release, archive
- sherpa-onnx-v1.13.8-linux-x64-static-no-tts-lib.tar.bz2. It is built without
+License: Apache-2.0 and MIT and BSD-2-Clause and BSD-3-Clause and BSL-1.0 and MPL-2.0 and Unicode-DFS-2015 and Zlib
+Comment: Static libraries from the sherpa-onnx v2.0.4 release, archive
+ sherpa-onnx-v2.0.4-linux-x64-static-no-tts-lib.tar.bz2. It is built without
  text to speech, so it contains no espeak-ng, ucd-tools or piper-phonemize.
  The archive holds no source code and no license files. The license texts were
- taken from each upstream repository at the version sherpa-onnx v1.13.8 pins
+ taken from each upstream repository at the version sherpa-onnx v2.0.4 pins
  (copies in packaging/licenses/):
  .
- sherpa-onnx 1.13.8 (k2-fsa/sherpa-onnx): Apache-2.0
+ sherpa-onnx 2.0.4 (k2-fsa/sherpa-onnx): Apache-2.0
  ONNX Runtime 1.28.2 (microsoft/onnxruntime): MIT. The third-party code it
    bundles (protobuf, abseil, re2, flatbuffers, onnx, Microsoft GSL, date,
    SafeInt, cpuinfo, Eigen, Boost mp11, FP16 and others) is listed with its
    licenses in /usr/share/doc/koeinput/onnxruntime-1.28.2-ThirdPartyNotices.txt.gz
- kaldi-native-fbank 1.22.3 (csukuangfj/kaldi-native-fbank): Apache-2.0
+ kaldi-native-fbank 1.23.3 (csukuangfj/kaldi-native-fbank): Apache-2.0
  kissfft, commit febd4caeed32e33ad8b2e0bb5ea77542c40f18ec (mborgerding/kissfft): BSD-3-Clause
- kaldi-decoder 0.3.0 (k2-fsa/kaldi-decoder): Apache-2.0
- kaldifst 1.8.0 (k2-fsa/kaldifst, pinned by kaldi-decoder): Apache-2.0
- OpenFst 1.8.5-2026-07-09 (csukuangfj/openfst): Apache-2.0
+ kaldi_native_io 1.23.2 (csukuangfj/kaldi_native_io): Apache-2.0
+ kaldi-decoder 0.6.5 (k2-fsa/kaldi-decoder): Apache-2.0
+ kaldi-hmm-gmm 1.4.0 (csukuangfj/kaldi-hmm-gmm): Apache-2.0
+ kaldifst 1.9.2 (k2-fsa/kaldifst): Apache-2.0
+ OpenFst 1.8.5-2026-11-21 (csukuangfj/openfst): Apache-2.0
  simple-sentencepiece 0.7 (pkufool/simple-sentencepiece): Apache-2.0. It
    includes darts-clone 0.32 (ssentencepiece/csrc/darts.h): BSD-2-Clause, and
    progschj/ThreadPool (ssentencepiece/csrc/threadpool.h): Zlib
  hclust-cpp 2026-02-25, fastcluster (csukuangfj/hclust-cpp): BSD-2-Clause
  nlohmann/json 3.12.0: MIT
+ utf8proc 2.12.0 (JuliaStrings/utf8proc): MIT, with Unicode data under Unicode-DFS-2015
  Eigen, header-only: MPL-2.0, with some files under BSD and other
    MPL-2.0-compatible licenses. Two copies are compiled in; their source code:
    - Eigen 5.0.1, used by sherpa-onnx and the libraries it builds:
@@ -1810,41 +1746,9 @@ License: CDLA-Permissive-2.0
  of Data, including for example machine learning models and models'
  insights.
 
-License: FSFAP
- Copying and distribution of this file, with or without modification,
- are permitted in any medium without royalty provided the copyright
- notice and this notice are preserved.  This file is offered as-is,
- without any warranty.
-
-License: FSFULLR
- This file is free software; the Free Software Foundation
- gives unlimited permission to copy and/or distribute it,
- with or without modifications, as long as this notice is preserved.
-
 License: GPL-2.0-only
  On Debian systems, the full text of the GNU General Public License, version 2
  can be found in /usr/share/common-licenses/GPL-2.
-
-License: GPL-2.0-or-later
- On Debian systems, the full text of the GNU General Public License, version 2
- can be found in /usr/share/common-licenses/GPL-2.
-
-License: GPL-3.0-or-later with Autoconf-exception-macro exception
- On Debian systems, the full text of the GNU General Public License, version 3
- can be found in /usr/share/common-licenses/GPL-3.
- .
- As a special exception, the respective Autoconf Macro's copyright owner
- gives unlimited permission to copy, distribute and modify the configure
- scripts that are the output of Autoconf when processing the Macro. You
- need not follow the terms of the GNU General Public License when using
- or distributing such scripts, even though portions of the text of the
- Macro appear in them. The GNU General Public License (GPL) does govern
- all other use of the material that constitutes the Autoconf Macro.
- .
- This special exception to the GPL applies to versions of the Autoconf
- Macro released by the Autoconf Archive. When you make and distribute a
- modified version of the Autoconf Macro, you may extend this special
- exception to the GPL to apply to your modified version as well.
 
 License: ISC
  Permission to use, copy, modify, and/or distribute this software for any
@@ -1908,13 +1812,6 @@ License: MPL-2.0
  On Debian systems, the full text of the Mozilla Public License, Version 2.0
  can be found in /usr/share/common-licenses/MPL-2.0.
 
-License: public-domain
- You can do whatever you want with the files that have been put into
- the public domain. If you find public domain legally problematic,
- take the previous sentence as a license grant. If you still find
- the lack of copyright legally problematic, you have too many
- lawyers.
-
 License: Unicode-3.0
  UNICODE LICENSE V3
  .
@@ -1955,6 +1852,45 @@ License: Unicode-3.0
  not be used in advertising or otherwise to promote the sale, use or other
  dealings in these Data Files or Software without prior written
  authorization of the copyright holder.
+
+License: Unicode-DFS-2015
+ **COPYRIGHT AND PERMISSION NOTICE**
+ .
+ *Copyright (c) 1991-2007 Unicode, Inc. All rights reserved. Distributed
+ under the Terms of Use in http://www.unicode.org/copyright.html.*
+ .
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of the Unicode data files and any associated documentation (the "Data
+ Files") or Unicode software and any associated documentation (the
+ "Software") to deal in the Data Files or Software without restriction,
+ including without limitation the rights to use, copy, modify, merge,
+ publish, distribute, and/or sell copies of the Data Files or Software, and
+ to permit persons to whom the Data Files or Software are furnished to do
+ so, provided that (a) the above copyright notice(s) and this permission
+ notice appear with all copies of the Data Files or Software, (b) both the
+ above copyright notice(s) and this permission notice appear in associated
+ documentation, and (c) there is clear notice in each modified Data File or
+ in the Software as well as in the documentation associated with the Data
+ File(s) or Software that the data or software has been modified.
+ .
+ THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+ KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+ THIRD PARTY RIGHTS. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS
+ INCLUDED IN THIS NOTICE BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR
+ CONSEQUENTIAL DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF
+ USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+ PERFORMANCE OF THE DATA FILES OR SOFTWARE.
+ .
+ Except as contained in this notice, the name of a copyright holder shall
+ not be used in advertising or otherwise to promote the sale, use or other
+ dealings in these Data Files or Software without prior written
+ authorization of the copyright holder.
+ .
+ Unicode and the Unicode logo are trademarks of Unicode, Inc., and may be
+ registered in some jurisdictions. All other trademarks and registered
+ trademarks mentioned herein are the property of their respective owners.
 
 License: Unlicense
  This is free and unencumbered software released into the public domain.
