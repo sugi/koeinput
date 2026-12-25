@@ -1,0 +1,56 @@
+#!/bin/sh
+# Makes a folder with the two .deb files into the apt repository that a GitHub
+# release serves: adds Packages, InRelease and the public key koeinput.asc.
+# The secret key comes from the environment variable APT_SIGNING_KEY (armored text).
+# Needs apt-ftparchive (apt-utils), dpkg-deb, gpg and gpgv.
+# Usage: scripts/make-apt-index FOLDER [PUBLIC_KEY]   (default: packaging/apt/koeinput.asc)
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+
+die() {
+  echo "scripts/make-apt-index: $*" >&2
+  exit 1
+}
+[ $# -eq 1 ] || [ $# -eq 2 ] || {
+  echo "usage: scripts/make-apt-index FOLDER [PUBLIC_KEY]" >&2
+  exit 2
+}
+public=$(realpath -- "${2:-$root/packaging/apt/koeinput.asc}")
+[ -n "${APT_SIGNING_KEY:-}" ] || die "APT_SIGNING_KEY is empty"
+cd "$1"
+
+set -- *.deb
+[ $# -eq 2 ] || die "expected 2 .deb files, found: $*"
+[ "$(dpkg-deb -f "$1" Package) $(dpkg-deb -f "$2" Package)" = "fcitx5-koeinput koeinput" ] ||
+  die "expected fcitx5-koeinput and koeinput, found: $*"
+for deb in "$@"; do
+  [ "$(dpkg-deb -f "$deb" Architecture)" = amd64 ] || die "$deb is not for amd64"
+done
+[ "$(dpkg-deb -f "$1" Version)" = "$(dpkg-deb -f "$2" Version)" ] || die "the versions differ: $*"
+
+GNUPGHOME=$(mktemp -d)
+export GNUPGHOME
+trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+trap 'exit 1' HUP INT TERM
+printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --quiet --import
+
+rm -f Packages Release InRelease koeinput.asc
+apt-ftparchive packages . >"$GNUPGHOME/Packages"
+mv "$GNUPGHOME/Packages" Packages
+# Not written into the folder, because apt-ftparchive lists the index files it finds there.
+# apt asks users to confirm a change of Origin, Label or Suite, so these stay as they are.
+apt-ftparchive -o APT::FTPArchive::Release::Origin=koeinput \
+  -o APT::FTPArchive::Release::Label=koeinput \
+  -o APT::FTPArchive::Release::Suite=stable \
+  -o APT::FTPArchive::Release::Architectures=amd64 \
+  release . >"$GNUPGHOME/Release"
+gpg --batch --digest-algo SHA512 --clearsign --output InRelease "$GNUPGHOME/Release"
+
+# Users have the public key. An index signed with any other key must not get out.
+gpg --batch --dearmor --output "$GNUPGHOME/public.gpg" "$public"
+gpgv --keyring "$GNUPGHOME/public.gpg" InRelease || {
+  rm -f InRelease
+  die "APT_SIGNING_KEY does not belong to $public"
+}
+install -m 644 "$public" koeinput.asc
+chmod 644 Packages InRelease

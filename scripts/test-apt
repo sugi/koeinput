@@ -1,0 +1,50 @@
+#!/bin/sh
+# Runs the apt commands of README.md in a fresh container and checks what they
+# installed. Without FOLDER they use the published release on GitHub; with FOLDER,
+# a folder that scripts/make-apt-index made takes its place.
+# Usage: scripts/test-apt trixie|forky|sid|noble|resolute [FOLDER]
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+. "$root/scripts/lib/deb-images.sh"
+url=https://github.com/sugi/koeinput/releases/latest/download
+
+usage() {
+  echo "usage: scripts/test-apt trixie|forky|sid|noble|resolute [FOLDER]" >&2
+  exit 2
+}
+[ $# -eq 1 ] || [ $# -eq 2 ] || usage
+image=$(deb_image "$1") || usage
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+# The first sh block of the section, which is what users copy.
+awk '/^### /{s = ($0 == "### Debian and Ubuntu")} s && /^```$/ && b {exit} s && b {print} s && /^```sh$/ {b = 1}' \
+  "$root/README.md" >"$tmp/readme.sh"
+grep -qF "$url ./" "$tmp/readme.sh" || {
+  echo "scripts/test-apt: no apt line with $url in README.md" >&2
+  exit 1
+}
+if [ $# -eq 2 ]; then
+  sed -i "s|$url|file:///repo|g" "$tmp/readme.sh"
+  set -- "$1" -v "$(realpath -- "$2"):/repo:ro"
+fi
+shift
+
+cat >"$tmp/run.sh" <<'EOF'
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+echo 'APT::Get::Assume-Yes "true";' >/etc/apt/apt.conf.d/99test
+printf '#!/bin/sh\nexec "$@"\n' >/usr/local/bin/sudo
+chmod +x /usr/local/bin/sudo
+sh -eu /test/readme.sh
+dpkg-query -W koeinput fcitx5-koeinput
+apt-cache policy koeinput
+installed=$(dpkg-query -W -f '${Version}' koeinput)
+[ "$(dpkg-query -W -f '${Version}' fcitx5-koeinput)" = "$installed" ]
+apt-get update -q
+apt-cache policy koeinput | grep -qx "  Candidate: $installed"
+koeinput --version
+echo "PASSED: koeinput $installed from apt"
+EOF
+nice -n 10 podman run --rm -v "$tmp:/test:ro" "$@" "$image" sh /test/run.sh
