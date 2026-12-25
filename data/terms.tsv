@@ -134,7 +134,7 @@ cargo build	カーゴ ビルド
 cargo check	カーゴ チェック
 cargo clean	カーゴ クリーン
 cargo clippy	カーゴ クリッピー
-cargo doc	カーゴ ドック
+cargo doc	カーゴ ドック	@rust
 cargo fmt	カーゴ フォーマット,カーゴ エフエムティー
 cargo install	カーゴ インストール
 cargo publish	カーゴ パブリッシュ
@@ -142,11 +142,13 @@ cargo run	カーゴ ラン
 cargo test	カーゴ テスト
 cargo update	カーゴ アップデート
 Cargo.toml	カーゴトムル,カーゴドットトムル
-Cargo.lock	カーゴロック,カーゴドットロック
+Cargo.lock	カーゴドットロック
+Cargo.lock	カーゴロック	@rust,Rust,依存,コミット
 crates.io	クレーツアイオー,クレーツドットアイオー
 clippy	クリッピー
 rustc	ラストシー	@rust
-rustfmt	ラストエフエムティー,ラストフォーマット
+rustfmt	ラストエフエムティー
+rustfmt	ラストフォーマット	@rust
 rustup	ラストアップ
 rust-analyzer	ラストアナライザー,ラストアナライザ
 rustls	ラストティーエルエス
@@ -210,7 +212,8 @@ apt update	アプト アップデート
 apt upgrade	アプト アップグレード
 apt-get	アプトゲット
 Base64	ベースロクヨン,ベース64
-chmod	チェンジモード,シーエイチモッド
+chmod	シーエイチモッド
+chmod	チェンジモード	@shell,パーミッション,権限
 CMake	シーメイク
 cron	クーロン,クロン	ジョブ,定期実行,crontab,スケジュール,デーモン,バッチ
 crontab	クロンタブ,クーロンタブ
@@ -229,7 +232,8 @@ GNU	グヌー,グニュー
 GnuPG	ジーエヌユーピージー
 GPG	ジーピージー
 grep	グレップ
-Homebrew	ホームブリュー
+Homebrew	homebrew
+Homebrew	ホームブリュー	macOS,Mac,Linux,インストール,パッケージ,コマンド
 htop	エイチトップ
 IntelliJ	インテリ ジェイ
 int8	イントエイト
@@ -249,7 +253,8 @@ ripgrep	リップグレップ
 RPM	アールピーエム
 rsync	アールシンク
 stderr	スタンダードエラー,エスティーディーエラー
-stdin	スタンダードイン,エスティーディーイン
+stdin	エスティーディーイン
+stdin	スタンダードイン	stdout,stderr,標準入力,@shell
 stdout	スタンダードアウト,エスティーディーアウト
 strace	エストレース
 TTY	ティーティーワイ
@@ -261,7 +266,8 @@ Unicode	ユニコード
 ASCII	アスキー	文字コード,文字列,文字,コード,エンコーディング
 Shift_JIS	シフトジス
 UUID	ユーユーアイディー
-Vim	ビム,ヴィム
+Vim	ヴィム
+Vim	ビム	Neovim,Emacs,VS Code,エディタ,エディター,ターミナル,プラグイン,キーバインド
 Visual Studio	ビジュアル スタジオ
 Visual Studio Code	ビジュアル スタジオ コード
 VS Code	ブイエス コード
@@ -295,12 +301,13 @@ Grafana	グラファナ
 HAProxy	エイチエープロキシ
 Helm	ヘルム	@kubernetes
 Istio	イスティオ
-Jenkins	ジェンキンス
+Jenkins	jenkins
+Jenkins	ジェンキンス	CI,CI/CD,ジョブ,パイプライン,ビルド,デプロイ,プラグイン
 k8s	ケーエイツ,ケーハチエス,ケーエイトエス
 kubectl	クーベコントロール,クーベシーティーエル,キューブコントロール,キューブシーティーエル
 Kubernetes	クバネティス,クーバネティス,クーベネティス,クーベルネテス,クバネテス,クーバネテス,キューバネティス,キューバネテス,クバネティクス,クーバネティクス
 MLOps	エムエル オプス
-OpenShift	オープン シフト
+OpenShift	オープン シフト	@container,@kubernetes,Red Hat
 Podman	ポッドマン,ポドマン
 Prometheus	プロメテウス	Grafana,メトリクス,監視,アラート,モニタリング,エクスポーター
 Prometheus	prometheus
@@ -395,7 +402,8 @@ CLI	シーエルアイ
 CORS	コルス
 CRUD	クラッド	API,データベース,操作,画面
 CRUD	crud
-CSRF	シーエスアールエフ,シーサーフ
+CSRF	シーエスアールエフ
+CSRF	シーサーフ	XSS,脆弱性,トークン,攻撃
 DSL	ディーエスエル
 DDD	ディーディーディー
 Deno	デノ,ディーノ	@javascript,ランタイム
@@ -445,7 +453,7 @@ REST API	レスト エーピーアイ
 Ruby on Rails	ルビー オン レイルズ
 Rails	レイルズ
 SDK	エスディーケー
-Selenium	セレニウム
+Selenium	セレニウム	ブラウザ,ブラウザー,テスト,自動化,スクレイピング,@python
 SPA	エスピーエー
 SEO	エスイーオー
 Spring Boot	スプリング ブート
@@ -460,7 +468,7 @@ UX	ユーエックス
 UI/UX	ユーアイユーエックス
 Unity	ユニティ	ゲーム,シェーダー,C#,3D
 Unreal Engine	アンリアル エンジン
-Vite	ヴィート,ヴィット
+Vite	ヴィート,ヴィット	@javascript,ビルド,バンドラー,webpack,Vitest
 Vitest	ヴィテスト,ヴァイテスト
 Vue.js	ビュージェイエス
 Webhook	ウェブフック
@@ -542,7 +550,7 @@ VLAN	ブイラン
 VPN	ブイピーエヌ
 WAF	ダブリューエーエフ
 Wi-Fi	ワイファイ,wifi
-WireGuard	ワイヤー ガード
+WireGuard	ワイヤー ガード	@network,VPN,トンネル,Tailscale
 XSS	エックスエスエス
 
 # Linux and desktops
@@ -551,7 +559,7 @@ AlmaLinux	アルマ リナックス
 Alpine	アルパイン	@container,@linux
 Alpine Linux	アルパイン リナックス
 AppArmor	アップアーマー
-AppImage	アップ イメージ
+AppImage	アップ イメージ	@linux,Flatpak,配布,実行
 Arch Linux	アーチ リナックス
 Arch	アーチ	@linux,AUR,pacman
 AUR	エーユーアール
@@ -584,7 +592,7 @@ GRUB	グラブ	ブートローダー,ブートローダ,カーネル,UEFI,パー
 GRUB	grub
 GTK	ジーティーケー
 Hyprland	ハイパーランド,ハイプランド
-IBus	アイ バス
+IBus	アイ バス	@linux,fcitx,fcitx5,Mozc,IME,日本語入力
 IME	アイエムイー
 Inkscape	インクスケープ
 KDE	ケーディーイー
@@ -765,7 +773,7 @@ Microsoft Edge	マイクロソフト エッジ
 Notion	ノーション
 Obsidian	オブシディアン
 OneDrive	ワン ドライブ
-Outlook	アウトルック
+Outlook	アウトルック	メール,予定表,カレンダー,Microsoft,Teams,Excel
 PDF	ピーディーエフ
 PowerPoint	パワー ポイント
 Slack	スラック
