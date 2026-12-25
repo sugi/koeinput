@@ -23,14 +23,14 @@ Until you publish it, only people with write access to the repository can see th
 
    ```sh
    nice -n 10 scripts/make-orig
-   nice -n 10 scripts/build-deb trixie && scripts/test-deb trixie
+   nice -n 10 scripts/build-deb && scripts/test-deb trixie
    nice -n 10 scripts/build-rpm fedora44 && scripts/test-rpm fedora44
    nice -n 10 scripts/build-arch && scripts/test-arch
    ```
 
-   The other Debian and Ubuntu targets use the same scripts with `forky`, `noble` or `resolute` (Ubuntu 26.04). `scripts/test-deb sid` tests the forky packages on sid.
+   One Debian package build serves all Debian and Ubuntu systems. `scripts/test-deb` also takes `forky`, `sid`, `noble` (Ubuntu 24.04) and `resolute` (Ubuntu 26.04).
    Builds run without network from the orig tarballs. Each build runs `scripts/check-no-gpl` on the files that go into the package, before they are stripped.
-   Each build also makes debug packages: `-dbgsym` on Debian, `.ddeb` on Ubuntu, `-debuginfo` and `-debugsource` on Fedora, and `-debug` on Arch. They are for local debugging; a release uploads only the two user packages per target.
+   Each build also makes debug packages: `-dbgsym` (`.ddeb`) for Debian and Ubuntu, `-debuginfo` and `-debugsource` on Fedora, and `-debug` on Arch. They are for local debugging; a release uploads only the two user packages per target.
    [Packages](development.md#packages) in the development notes describes the scripts and their checks.
 
 ## Tag
@@ -51,23 +51,23 @@ The tag must match the upstream version in `debian/changelog`; `release.yml` che
 1. **Orig tarballs**: `scripts/make-orig` makes the three orig tarballs from a full clone and uploads them as the workflow artifact `orig`.
    On a tag, the job stops when the tag is not `v` followed by the upstream version in `debian/changelog`.
    The RPM spec's `Source0` to `Source2` are release download URLs under that tag, with these file names.
-2. **Packages**: a matrix over the six targets (`trixie`, `forky`, `noble`, `resolute`, `fedora44`, `arch`). Each job:
+2. **Packages**: a matrix over the three targets (`deb`, `fedora44`, `arch`). Each job:
    - downloads the orig tarballs into `target/deb/`. They match HEAD, so the build scripts use them instead of making new ones, and every target builds from the same tarballs;
-   - runs the build script and the install test of its format: `scripts/build-deb <dist>` and `scripts/test-deb <dist>`, `scripts/build-rpm fedora44` and `scripts/test-rpm fedora44`, or `scripts/build-arch` and `scripts/test-arch`. The forky job also runs `scripts/test-deb sid`, because the forky packages are the packages for sid too;
+   - runs the build script of its format: `scripts/build-deb`, `scripts/build-rpm fedora44` or `scripts/build-arch`. The Fedora and Arch jobs then run the install test, `scripts/test-rpm fedora44` or `scripts/test-arch`;
    - fails when the install test passed with warnings. On your machine, a test where fcitx5 cannot run without a display passes with a warning and leaves the addon load unchecked; a release needs that check;
-   - uploads the two packages that users install as the artifact `packages-<target>`. The debug symbol packages (`-dbgsym`, `.ddeb`, `-debuginfo`, `-debugsource`, `-debug`) stay out.
+   - uploads the two packages that users install as the artifact `packages-<target>`. The debug symbol packages (`-dbgsym`, `-debuginfo`, `-debugsource`, `-debug`) stay out.
 
    A failed target does not stop the others.
-3. **Draft release**: on a tag push only, after every target has passed. The job:
-   - collects the 12 packages and the three orig tarballs;
+3. **Install test**: one job for each of `trixie`, `forky`, `sid`, `noble` and `resolute`. It runs `scripts/test-deb` with the packages of the target `deb`, and also fails when the test passed with warnings.
+4. **Draft release**: on a tag push only, after all of these jobs have passed. It runs in the GitHub environment `release`, which holds the signing key. The job:
+   - collects the 6 packages and the three orig tarballs;
    - writes `SHA256SUMS` over them;
-   - creates a draft release for the tag with `gh release create --draft`. It never publishes the release.
-
-   Every Debian and Ubuntu target has its own version, so the file names differ: `X.Y.Z-1~trixie1` for Debian 13, `X.Y.Z-1` for forky and sid, `X.Y.Z-1~noble1` and `X.Y.Z-1~resolute1` for Ubuntu. The job stops if two targets have a file with the same name.
+   - signs the index of the [apt repository](#the-apt-repository) with `scripts/make-apt-index`, and installs from it with `scripts/test-apt trixie`;
+   - creates a draft release for the tag from these files and the three index files, with `gh release create --draft`. It never publishes the release.
 
    If a release for the tag already exists, the job stops. Delete the draft on GitHub, then run the job again.
 
-A manual dispatch, from a branch or a tag, uploads the packages as workflow artifacts only. GitHub starts a manual run only when `release.yml` is on `main`; the run then uses the workflow file of the branch you name:
+A manual dispatch, from a branch or a tag, builds and tests the packages and uploads them as workflow artifacts only. It makes no apt index, because it does not get the key. GitHub starts a manual run only when `release.yml` is on `main`; the run then uses the workflow file of the branch you name:
 
 ```sh
 gh workflow run release.yml --ref main
@@ -81,9 +81,37 @@ Only the draft release job can write to the repository (`contents: write`); the 
 
 ## After the build
 
-1. Open the draft release on GitHub and check the file list: two packages for each of the six targets (no debug packages), the three orig tarballs and `SHA256SUMS`.
+1. Open the draft release on GitHub and check the file list: two packages for each of the three targets (no debug packages), the three orig tarballs, `SHA256SUMS`, and the index files `Packages`, `InRelease` and `koeinput.asc`. Do not publish without the three index files: `apt update` would fail for every apt user.
 2. Download `SHA256SUMS` and the packages and run `sha256sum -c SHA256SUMS`.
 3. Install one package set on a real machine and dictate once.
-4. Write the release notes, then publish the draft.
+4. Write the release notes, then publish the draft as the latest release, not as a pre-release. apt users get only the latest release.
+5. Check the run of `apt-check.yml` that starts now. It runs the apt commands of `README.md` on all five systems.
 
-Uploading to distribution archives (Debian, Fedora, AUR) and signing packages are not part of this process.
+`apt-check.yml` also runs every week, because Debian testing and unstable change between two releases. When it fails on forky or sid, decide whether to drop that system or to build one index per system ([design](superpowers/specs/2026-12-25-apt-repository-design.md), section 1).
+GitHub turns weekly runs off after 60 days without activity in the repository; turn them on again on the Actions page.
+
+When a published version is broken, publish a new version. Deleting the release makes the one before it the latest, but apt does not downgrade users who already have the broken one.
+
+## The apt repository
+
+The latest release is the apt repository. Its URL is `https://github.com/sugi/koeinput/releases/latest/download`, and `Packages` and `InRelease` are next to the packages. GitHub leads this URL to the newest published release, so publishing a draft is what gives apt users the new version.
+
+The index is signed with one key:
+
+- RSA 4096, no expiry date, no passphrase, named `koeinput package signing`, fingerprint `F9772E6529D19DD4C30816FA05F6C39581874ABC`;
+- the public key is `packaging/apt/koeinput.asc`. Users fetch it from the release;
+- the secret key is in two places: the secret `APT_SIGNING_KEY` of the GitHub environment `release`, and 1Password, together with the revocation certificate. The environment must keep its deployment rule "tags `v*` only", so that no other job gets the key.
+
+`scripts/make-apt-index` stops the release when the secret key does not belong to the public key.
+
+Do not change these, because every user would have to act:
+
+- the URL and the name `koeinput.asc`;
+- the key;
+- `Origin`, `Label` and `Suite` in `InRelease`: apt asks for confirmation when they change.
+
+When the secret key leaks: make a new key, replace the secret and `packaging/apt/koeinput.asc`, publish a new release, and ask all users to run the `curl` command of the README again.
+
+## Not part of this process
+
+Uploading to distribution archives (Debian, Fedora, AUR), and signing the RPM and Arch packages.

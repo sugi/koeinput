@@ -23,24 +23,26 @@ arm64 には対応していません。
 - `fcitx5-koeinput`: fcitx5 アドオン。同じバージョンの `koeinput` が必要です。
 
 Debian 13 (trixie)、Debian testing (forky) と unstable (sid)、Ubuntu 24.04、Ubuntu 26.04、Fedora 44、Arch Linux 向けにビルドします。
-ビルド方法は [docs/development.md](docs/development.md#packages) にあります（英語）。下のファイル名はビルドで作られるものです。
+パッケージのファイルは[リリース](https://github.com/sugi/koeinput/releases)にあります。ソースからのビルド方法は [docs/development.md](docs/development.md#packages) にあります（英語）。
 
 ### Debian / Ubuntu
 
+apt リポジトリを登録します。コマンドは Debian 13、testing (forky)、unstable (sid)、Ubuntu 24.04、26.04 で共通です。以後は `sudo apt update && sudo apt upgrade` で KoeInput も更新されます。
+
 ```sh
-sudo apt install ./koeinput_0.1.0-1~trixie1_amd64.deb ./fcitx5-koeinput_0.1.0-1~trixie1_amd64.deb
+sudo apt update && sudo apt install ca-certificates curl &&
+sudo curl -fsSL -o /usr/share/keyrings/koeinput.asc \
+  https://github.com/sugi/koeinput/releases/latest/download/koeinput.asc &&
+echo 'deb [signed-by=/usr/share/keyrings/koeinput.asc] https://github.com/sugi/koeinput/releases/latest/download ./' |
+  sudo tee /etc/apt/sources.list.d/koeinput.list &&
+sudo apt update && sudo apt install koeinput fcitx5-koeinput
 ```
 
-この例は Debian 13 向けです。使っているリリース向けのパッケージを入れてください。どのリリース向けかはファイル名のバージョンで分かります。
+[リリース](https://github.com/sugi/koeinput/releases)から 2 つの `.deb` をダウンロードして入れることもできます。この場合は自動では更新されません。
 
-| リリース | `koeinput` パッケージ |
-|---|---|
-| Debian 13 (trixie) | `koeinput_0.1.0-1~trixie1_amd64.deb` |
-| Debian testing (forky) と unstable (sid) | `koeinput_0.1.0-1_amd64.deb` |
-| Ubuntu 24.04 | `koeinput_0.1.0-1~noble1_amd64.deb` |
-| Ubuntu 26.04 | `koeinput_0.1.0-1~resolute1_amd64.deb` |
-
-新しいリリース向けのパッケージは、古いリリースには入りません。apt が `libc6 (>= 2.43)` のような依存関係を満たせないと報告します。
+```sh
+sudo apt install ./koeinput_0.1.0-1_amd64.deb ./fcitx5-koeinput_0.1.0-1_amd64.deb
+```
 
 ### Fedora
 

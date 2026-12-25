@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 2026-10-22.
+Last updated: 2026-12-25.
 
 This file is the starting point for a new working session.
 It says where the project stands, what comes next, and how the working environment is set up.
@@ -18,7 +18,8 @@ Decisions themselves live in [decisions.md](decisions.md).
 | [superpowers/specs/2026-10-18-m3-debian-packaging-design.md](superpowers/specs/2026-10-18-m3-debian-packaging-design.md) | M3 spec (Debian packaging) |
 | [superpowers/specs/2026-10-18-m4-quality-design.md](superpowers/specs/2026-10-18-m4-quality-design.md) | M4 spec (quality) |
 | [superpowers/specs/2026-10-18-m5-release-design.md](superpowers/specs/2026-10-18-m5-release-design.md) | M5 spec (more formats, CI, release) |
-| [release.md](release.md) | How to cut a release |
+| [superpowers/specs/2026-12-25-apt-repository-design.md](superpowers/specs/2026-12-25-apt-repository-design.md) | Design of the apt repository on GitHub Releases |
+| [release.md](release.md) | How to cut a release, and the apt repository |
 | [models.md](models.md) | Origin and license of every catalog model |
 | [spike-results.md](spike-results.md) | Model comparison on the user's own recordings (M0) |
 | [m4-results.md](m4-results.md) | Measurement of the M4 changes and of latency under CPU load |
@@ -35,7 +36,7 @@ Decisions themselves live in [decisions.md](decisions.md).
 | M2. Minimal fcitx5 addon | Merged into `main` (merge commit `fe20500`). Tests pass in the Debian 13 and Debian 12 images. The host check is pending; it uses the M3 packages. |
 | M3. Debian packaging | Merged into `main` (merge commit `68abc8e`). The packages build, pass lintian and pass the install test for Debian 13 and Debian testing. The host install and the host check are pending for the user, see below. |
 | M4. Quality | Merged into `main` (merge commit `4f55bc4`). The defaults are measured on the user's recordings. See below. |
-| M5. RPM, PKGBUILD, CI, release | Merged into `main`. Packages for six targets build and pass the install test; CI runs on GitHub. No release has been made. See below. |
+| M5. RPM, PKGBUILD, CI, release | Merged into `main`. Packages for Debian and Ubuntu (one build), Fedora 44 and Arch Linux build and pass the install test; CI runs on GitHub. No release has been made. See below. |
 
 ### Left over from M1
 
@@ -51,17 +52,18 @@ Decisions themselves live in [decisions.md](decisions.md).
 
 ### Next for the user
 
-1. Host install and host check: build `scripts/build-deb forky` and `scripts/test-deb forky` in the dev container, or download the `packages-forky` artifact of a `release.yml` run. Install on the host, install the model and restart fcitx5 as in [development.md](development.md#install-on-the-host). If the M3 packages are installed, use `apt install --reinstall` (same version). Then go through the [host check](development.md#host-check) in WezTerm, Chrome, Firefox, Emacs and Discord.
+1. Host install and host check: run `scripts/build-deb` and `scripts/test-deb forky` in the dev container, or download the `packages-deb` artifact of a `release.yml` run. Install on the host, install the model and restart fcitx5 as in [development.md](development.md#install-on-the-host). If older packages with the version `0.1.0-1` are installed, use `apt install --reinstall` (same version). Then go through the [host check](development.md#host-check) in WezTerm, Chrome, Firefox, Emacs and Discord.
 2. The microphone check left over from M1 (below).
-3. Decide when to make the repository public and when to tag the first release ([release.md](release.md)).
+3. Decide when to tag the first release ([release.md](release.md)). The apt commands of the README work only after it is published.
 
 ## M5: More formats, CI and release
 
 Spec: [M5 spec](superpowers/specs/2026-10-18-m5-release-design.md).
 
-- Packages for Debian 13, Debian testing (forky, also installed on sid), Ubuntu 24.04, Ubuntu 26.04 (`.deb`), Fedora 44 (`.rpm`) and Arch Linux, all built offline from the same three orig tarballs. Each format runs `scripts/check-no-gpl` on the files that go into the package, ships `debian/copyright`, the license texts and `models.md`, and passes the same install test in a fresh container (`scripts/lib/install-checks.sh`). See [development.md](development.md#packages).
+- Packages for Debian 13, testing (forky) and unstable (sid), Ubuntu 24.04 and 26.04 (one `.deb` build for all of them), Fedora 44 (`.rpm`) and Arch Linux, all built offline from the same three orig tarballs. Each format runs `scripts/check-no-gpl` on the files that go into the package, ships `debian/copyright`, the license texts and `models.md`, and passes the same install test in a fresh container (`scripts/lib/install-checks.sh`). See [development.md](development.md#packages).
 - `README.md` and `README.ja.md` for users; [models.md](models.md) with the CC-BY-4.0 attribution of the default model; [release.md](release.md) with the release steps.
-- The private GitHub repository `sugi/koeinput`. `ci.yml` runs on every push and pull request; `release.yml` builds and tests all six targets on a `v*` tag or by hand, and makes a draft release only on a tag. No tag has been pushed.
+- The public GitHub repository `sugi/koeinput`. `ci.yml` runs on every push and pull request; `release.yml` builds and tests all packages on a `v*` tag or by hand, and makes a draft release only on a tag. No tag has been pushed.
+- The apt repository for Debian and Ubuntu is the latest GitHub release. `release.yml` signs its index, and `apt-check.yml` installs from the published release. The signing key is in place; the first tag will be the first run of the signing job. See [release.md](release.md#the-apt-repository).
 
 ## Sentence punctuation
 
@@ -134,7 +136,7 @@ Facts already checked for M2 (2026-10-17):
 ### Building
 
 - Rootless podman works inside the dev container. `scripts/dev <command>` runs any command in the Debian 13 build image (`packaging/containers/dev-trixie.Containerfile`, Rust 1.95.0, libpulse-dev, dbus) with the repository at `/src` and `nice -n 10`.
-- The Debian packages build in their own images (`packaging/containers/deb-trixie.Containerfile` and `deb-forky.Containerfile`) through `scripts/build-deb`, and `scripts/test-deb` tests them in fresh `debian:trixie`, `debian:forky` and `debian:sid` containers.
+- The Debian packages build in their own image (`packaging/containers/deb.Containerfile`, Ubuntu 24.04) through `scripts/build-deb`, and `scripts/test-deb` tests them in fresh Debian and Ubuntu containers.
 - `podman run --init` does not work here (no `catatonit`). `scripts/build-deb` uses tini from its image, and `scripts/test-deb` runs its own PID 1.
 - Binaries built there run directly in the dev container (same glibc).
 - D-Bus tests: `scripts/dev dbus-run-session -- cargo test -p koeinput-daemon --features test-hooks`.
