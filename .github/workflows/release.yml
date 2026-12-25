@@ -71,27 +71,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: trixie
-            build: scripts/build-deb trixie
-            test: scripts/test-deb trixie
-            logs: target/deb/trixie/test.log
-            packages: target/deb/trixie/koeinput_*_amd64.deb target/deb/trixie/fcitx5-koeinput_*_amd64.deb
-          # The forky packages are also the packages for sid.
-          - target: forky
-            build: scripts/build-deb forky
-            test: scripts/test-deb forky && scripts/test-deb sid
-            logs: target/deb/forky/test.log target/deb/forky/test-sid.log
-            packages: target/deb/forky/koeinput_*_amd64.deb target/deb/forky/fcitx5-koeinput_*_amd64.deb
-          - target: noble
-            build: scripts/build-deb noble
-            test: scripts/test-deb noble
-            logs: target/deb/noble/test.log
-            packages: target/deb/noble/koeinput_*_amd64.deb target/deb/noble/fcitx5-koeinput_*_amd64.deb
-          - target: resolute
-            build: scripts/build-deb resolute
-            test: scripts/test-deb resolute
-            logs: target/deb/resolute/test.log
-            packages: target/deb/resolute/koeinput_*_amd64.deb target/deb/resolute/fcitx5-koeinput_*_amd64.deb
+          # One build for all Debian and Ubuntu systems; the job deb-install tests it.
+          - target: deb
+            build: scripts/build-deb
+            packages: target/deb/out/koeinput_*_amd64.deb target/deb/out/fcitx5-koeinput_*_amd64.deb
           - target: fedora44
             build: scripts/build-rpm fedora44
             test: scripts/test-rpm fedora44
@@ -128,10 +111,12 @@ jobs:
       - name: Build
         run: ${{ matrix.build }}
       - name: Install test
+        if: matrix.test
         run: ${{ matrix.test }}
       # The install test passes with a warning when fcitx5 cannot run without a
       # display, and the addon load is then not checked. A release needs every check.
       - name: The install test ran every check
+        if: matrix.test
         env:
           LOGS: ${{ matrix.logs }}
         run: |
@@ -173,16 +158,45 @@ jobs:
           df -h /
           podman system df || true
 
+  deb-install:
+    name: Install test (${{ matrix.dist }})
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        dist: [trixie, forky, sid, noble, resolute]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/podman-mirror
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages-deb
+          path: target/deb/out
+      - run: scripts/test-deb ${{ matrix.dist }}
+      # The test passes with a warning when it could not check the addon load.
+      - run: |
+          grep -qx 'PASSED: all checks' target/deb/out/test-${{ matrix.dist }}.log
+
   release:
     name: Draft release
-    needs: [sources, packages]
+    needs: [sources, packages, deb-install]
     # Not on a manual dispatch, even from a tag: that run only uploads artifacts.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Holds the key that signs the apt index, and gives it only to v* tags.
+    environment: release
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/podman-mirror
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -209,6 +223,20 @@ jobs:
           (cd "$out" && sha256sum -- * >"$RUNNER_TEMP/SHA256SUMS")
           mv "$RUNNER_TEMP/SHA256SUMS" "$out/"
           cat "$out/SHA256SUMS"
+      - name: Tools for the apt index
+        run: command -v apt-ftparchive || { sudo apt-get update && sudo apt-get install -y apt-utils; }
+      - name: Sign the apt index
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/apt"
+          cp dist/packages-deb/*.deb "$RUNNER_TEMP/apt/"
+          scripts/make-apt-index "$RUNNER_TEMP/apt"
+      - name: Install from the index with the commands of the README
+        run: scripts/test-apt trixie "$RUNNER_TEMP/apt"
+      - name: Add the index to the release files
+        run: cp "$RUNNER_TEMP"/apt/{Packages,InRelease,koeinput.asc} "$RUNNER_TEMP/release/"
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
