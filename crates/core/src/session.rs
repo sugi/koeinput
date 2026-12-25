@@ -7,6 +7,12 @@ use std::sync::Arc;
 
 const PAD: usize = 1600;
 
+/// Audio kept before and after a chunk of the final text, and the silence added behind it.
+/// Models drop the first or last words of a chunk when speech touches its edge.
+const FINAL_LEAD: usize = 4800;
+const FINAL_TRAIL: usize = 8000;
+const FINAL_SILENCE: usize = 8000;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
     Starting,
@@ -208,13 +214,28 @@ impl Session {
     }
 
     fn decode(&self, seg: Segment) -> Result<String, RecognizerError> {
-        self.decode_span(&*self.rec, seg)
-    }
-
-    fn decode_span(&self, rec: &dyn Recognizer, seg: Segment) -> Result<String, RecognizerError> {
         let s = seg.start.saturating_sub(PAD);
         let e = (seg.end + PAD).min(self.audio.len());
-        rec.decode(&self.audio[s..e])
+        self.rec.decode(&self.audio[s..e])
+    }
+
+    /// Decodes one chunk of the final text. Its margins stay between `after` and `before`,
+    /// the speech of the neighbouring chunks.
+    fn decode_chunk(
+        &self,
+        span: Segment,
+        after: usize,
+        before: usize,
+    ) -> Result<String, RecognizerError> {
+        let s = span.start.saturating_sub(FINAL_LEAD).max(after);
+        let e = (span.end + FINAL_TRAIL).min(before);
+        let mut samples = Vec::with_capacity(e - s + FINAL_SILENCE);
+        samples.extend_from_slice(&self.audio[s..e]);
+        samples.resize(e - s + FINAL_SILENCE, 0.0);
+        self.final_rec
+            .as_deref()
+            .unwrap_or(&*self.rec)
+            .decode(&samples)
     }
 
     fn fix_finished(&mut self) -> Result<(), RecognizerError> {
@@ -254,12 +275,13 @@ impl Session {
         let whole = self.decoded_whole(&spans);
         chunks
             .iter()
-            .zip(spans)
             .zip(whole)
-            .map(|((chunk, span), whole)| {
+            .enumerate()
+            .map(|(i, (chunk, whole))| {
                 if whole {
-                    let rec = self.final_rec.as_deref().unwrap_or(&*self.rec);
-                    self.decode_span(rec, span)
+                    let after = if i == 0 { 0 } else { spans[i - 1].end };
+                    let before = spans.get(i + 1).map_or(self.audio.len(), |s| s.start);
+                    self.decode_chunk(spans[i], after, before)
                 } else {
                     self.join_chunk(chunk)
                 }
@@ -739,10 +761,11 @@ mod tests {
         let spans = Spans::default();
         let log = spans.clone();
         let r = FakeRecognizer::new(move |s| {
-            let (Some(first), Some(last)) = (s.first(), s.last()) else {
+            let spoken = s.iter().rposition(|v| *v != 0.0);
+            let (Some(first), Some(last)) = (s.first(), spoken.map(|i| s[i])) else {
                 return Ok(String::new());
             };
-            let (a, b) = (*first as usize, *last as usize + 1);
+            let (a, b) = (*first as usize, last as usize + 1);
             log.lock().unwrap().push((a, b));
             if fail(a, b) {
                 return Err(RecognizerError::Decode("boom".into()));
@@ -830,8 +853,11 @@ mod tests {
     #[test]
     fn final_decodes_whole_utterance() {
         let run = speak_and_stop(30 * S, vec![A, B], never);
-        assert_eq!(run.final_spans, vec![(A.start - PAD, END)]);
-        assert_eq!(finals(&run.after_stop), vec![sentence(A.start - PAD, END)]);
+        assert_eq!(run.final_spans, vec![(A.start - FINAL_LEAD, END)]);
+        assert_eq!(
+            finals(&run.after_stop),
+            vec![sentence(A.start - FINAL_LEAD, END)]
+        );
         assert_eq!(run.after_stop.last(), Some(&Event::State(State::Done)));
         assert_eq!(
             run.partials.last(),
@@ -859,15 +885,22 @@ mod tests {
             "closed before stop: {:?}",
             run.early_spans
         );
-        assert_eq!(run.final_spans, vec![(A.start - PAD, END)]);
-        assert_eq!(finals(&run.after_stop), vec![sentence(A.start - PAD, END)]);
+        assert_eq!(run.final_spans, vec![(A.start - FINAL_LEAD, END)]);
+        assert_eq!(
+            finals(&run.after_stop),
+            vec![sentence(A.start - FINAL_LEAD, END)]
+        );
     }
 
     #[test]
     fn long_utterance_falls_back_to_segment_join() {
         let span = END - A.start;
         let run = speak_and_stop(span, vec![A, B], never);
-        assert_eq!(run.final_spans, vec![(A.start - PAD, END)], "at the limit");
+        assert_eq!(
+            run.final_spans,
+            vec![(A.start - FINAL_LEAD, END)],
+            "at the limit"
+        );
 
         let run = speak_and_stop(span - 1, vec![A, B], never);
         assert_eq!(run.final_spans, vec![(B.start - PAD, END)]);
@@ -895,7 +928,7 @@ mod tests {
                 .iter()
                 .any(|&(a, b)| a <= A.start && b > B.start)
         );
-        assert_eq!(run.final_spans, vec![(A.start - PAD, END)]);
+        assert_eq!(run.final_spans, vec![(A.start - FINAL_LEAD, END)]);
         assert_model_error(&run.after_stop);
     }
 
@@ -927,10 +960,10 @@ mod tests {
     #[test]
     fn final_stage_recognizer_decodes_the_whole_utterance() {
         let fs = with_final_stage(30 * S, never);
-        assert_eq!(fs.spans, vec![(A.start - PAD, END)]);
+        assert_eq!(fs.spans, vec![(A.start - FINAL_LEAD, END)]);
         assert_eq!(
             finals(&fs.run.after_stop),
-            vec![format!("F{}", sentence(A.start - PAD, END))]
+            vec![format!("F{}", sentence(A.start - FINAL_LEAD, END))]
         );
         assert!(fs.run.final_spans.is_empty(), "{:?}", fs.run.final_spans);
         assert_eq!(
@@ -983,10 +1016,14 @@ mod tests {
     fn a_shorter_silence_keeps_one_chunk() {
         for split in [GAP + 1, 0] {
             let run = speak_and_stop_with(split_at(split), vec![A, B], never, None);
-            assert_eq!(run.final_spans, vec![(A.start - PAD, END)], "split {split}");
+            assert_eq!(
+                run.final_spans,
+                vec![(A.start - FINAL_LEAD, END)],
+                "split {split}"
+            );
             assert_eq!(
                 finals(&run.after_stop),
-                vec![sentence(A.start - PAD, END)],
+                vec![sentence(A.start - FINAL_LEAD, END)],
                 "split {split}"
             );
         }
@@ -997,13 +1034,47 @@ mod tests {
         let run = speak_and_stop_with(split_at(GAP), vec![A, B], never, None);
         assert_eq!(
             run.final_spans,
-            vec![(A.start - PAD, A.end + PAD), (B.start - PAD, END)]
+            vec![
+                (A.start - FINAL_LEAD, A.end + FINAL_TRAIL),
+                (B.start - FINAL_LEAD, END)
+            ]
         );
         assert_eq!(
             finals(&run.after_stop),
-            vec![sentence(A.start - PAD, A.end + PAD) + &sentence(B.start - PAD, END)]
+            vec![
+                sentence(A.start - FINAL_LEAD, A.end + FINAL_TRAIL)
+                    + &sentence(B.start - FINAL_LEAD, END)
+            ]
         );
         assert_eq!(run.after_stop.last(), Some(&Event::State(State::Done)));
+    }
+
+    #[test]
+    fn chunk_margins_stop_at_the_neighbouring_speech_and_end_in_silence() {
+        let b = Segment {
+            start: A.end + FINAL_LEAD / 2,
+            ..B
+        };
+        let lens = Arc::new(Mutex::new(Vec::new()));
+        let log = lens.clone();
+        let f = FakeRecognizer::new(move |s| {
+            let silent = s.iter().rev().take_while(|v| **v == 0.0).count();
+            log.lock().unwrap().push((s[0] as usize, s.len(), silent));
+            Ok("あ".into())
+        });
+        let split = split_at(FINAL_LEAD / 2);
+        speak_and_stop_with(split, vec![A, b], never, Some(Arc::new(f)));
+        assert_eq!(
+            *lens.lock().unwrap(),
+            vec![
+                (
+                    A.start - FINAL_LEAD,
+                    b.start - (A.start - FINAL_LEAD) + FINAL_SILENCE,
+                    FINAL_SILENCE
+                ),
+                (A.end, END - A.end + FINAL_SILENCE, FINAL_SILENCE),
+            ]
+        );
     }
 
     #[test]
@@ -1026,12 +1097,15 @@ mod tests {
         let run = speak_and_stop_with(cfg, vec![A, c1, c2], never, None);
         assert_eq!(
             run.final_spans,
-            vec![(A.start - PAD, A.end + PAD), (c2.start - PAD, END)]
+            vec![
+                (A.start - FINAL_LEAD, A.end + FINAL_TRAIL),
+                (c2.start - PAD, END)
+            ]
         );
         assert_eq!(
             finals(&run.after_stop),
             vec![
-                sentence(A.start - PAD, A.end + PAD)
+                sentence(A.start - FINAL_LEAD, A.end + FINAL_TRAIL)
                     + &text(c1.start - PAD, c1.end + PAD)
                     + &sentence(c2.start - PAD, END)
             ]
@@ -1059,31 +1133,43 @@ mod tests {
             };
             speak_and_stop_with(cfg, vec![A, c1, c2], never, None)
         };
-        let expected = sentence(A.start - PAD, A.end + PAD)
-            + &sentence(c1.start - PAD, c1.end + PAD)
-            + &sentence(c2.start - PAD, END);
+        let whole = |s: Segment| sentence(s.start - FINAL_LEAD, s.end + FINAL_TRAIL);
+        let joined = |s: Segment| sentence(s.start - PAD, s.end + PAD);
+        let last = sentence(c2.start - FINAL_LEAD, END);
 
         let fits_all = run(spans.iter().sum());
         assert_eq!(
             fits_all.final_spans,
             vec![
-                (A.start - PAD, A.end + PAD),
-                (c1.start - PAD, c1.end + PAD),
-                (c2.start - PAD, END)
+                (A.start - FINAL_LEAD, A.end + FINAL_TRAIL),
+                (c1.start - FINAL_LEAD, c1.end + FINAL_TRAIL),
+                (c2.start - FINAL_LEAD, END)
             ]
         );
-        assert_eq!(finals(&fits_all.after_stop), vec![expected.clone()]);
+        assert_eq!(
+            finals(&fits_all.after_stop),
+            vec![whole(A) + &whole(c1) + &last]
+        );
 
         let fits_two = run(latest_two + spans[0] - 1);
         assert_eq!(
             fits_two.final_spans,
-            vec![(c1.start - PAD, c1.end + PAD), (c2.start - PAD, END)]
+            vec![
+                (c1.start - FINAL_LEAD, c1.end + FINAL_TRAIL),
+                (c2.start - FINAL_LEAD, END)
+            ]
         );
-        assert_eq!(finals(&fits_two.after_stop), vec![expected.clone()]);
+        assert_eq!(
+            finals(&fits_two.after_stop),
+            vec![joined(A) + &whole(c1) + &last]
+        );
 
         let fits_last = run(latest_two - 1);
-        assert_eq!(fits_last.final_spans, vec![(c2.start - PAD, END)]);
-        assert_eq!(finals(&fits_last.after_stop), vec![expected]);
+        assert_eq!(fits_last.final_spans, vec![(c2.start - FINAL_LEAD, END)]);
+        assert_eq!(
+            finals(&fits_last.after_stop),
+            vec![joined(A) + &joined(c1) + &last]
+        );
     }
 
     #[test]
@@ -1092,15 +1178,18 @@ mod tests {
         let run = speak_and_stop_with(split_at(GAP), vec![A, B], never, Some(f));
         assert_eq!(
             *spans.lock().unwrap(),
-            vec![(A.start - PAD, A.end + PAD), (B.start - PAD, END)]
+            vec![
+                (A.start - FINAL_LEAD, A.end + FINAL_TRAIL),
+                (B.start - FINAL_LEAD, END)
+            ]
         );
         assert!(run.final_spans.is_empty(), "{:?}", run.final_spans);
         assert_eq!(
             finals(&run.after_stop),
             vec![format!(
                 "F{}F{}",
-                sentence(A.start - PAD, A.end + PAD),
-                sentence(B.start - PAD, END)
+                sentence(A.start - FINAL_LEAD, A.end + FINAL_TRAIL),
+                sentence(B.start - FINAL_LEAD, END)
             )]
         );
     }

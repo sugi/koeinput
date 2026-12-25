@@ -7,13 +7,14 @@ The raw outputs and compare.md (the final text of every mode side by side, mode 
 recognized text. They stay in the output directory (mode 0700) and must never be committed,
 quoted or copied into documents.
 
-Usage: tools/measure-m4 [--work DIR] [--out DIR] [--bin KOEINPUT] [--modes a,b,...] [--score-only]
+Usage: tools/measure-m4 [--work DIR] [--out DIR] [--bin KOEINPUT] [--data DIR] [--modes a,b,...] [--score-only]
 
 Run it in the outer dev container, not through scripts/dev, so that the recognizer runs at
 normal priority while the load (when a mode asks for it) runs at nice 10. If this script is itself started
 under `nice`, both move up by that amount (the load is capped at 19).
 The measurement HOME (work/home) needs parakeet-ja and silero-vad; the cohere modes also need
-cohere-transcribe (`koeinput model install cohere-transcribe --from-file <archive>`).
+cohere-transcribe (`koeinput model install cohere-transcribe --from-file <archive>`), and cohere2 needs
+cohere-transcribe-2.
 """
 import argparse
 import ctypes
@@ -57,8 +58,9 @@ MODES = {
     "split800": ({"final_split_silence_ms": 800}, 8, False, False),
     "split1000": ({"final_split_silence_ms": 1000}, 8, False, False),
     "load-split800": ({"final_split_silence_ms": 800}, 8, True, False),
+    "cohere2": ({"final_model": "cohere-transcribe-2"}, 8, False, False),
 }
-NEEDS = {name: "cohere-transcribe" for name in MODES if "cohere" in name}
+NEEDS = {name: keys["final_model"] for name, (keys, *_) in MODES.items() if "final_model" in keys}
 
 PARTIAL = re.compile(r"^  \[(\d+\.\d+) s\] (.*)$")
 STATS = re.compile(r"^  audio (\d+\.\d+) s, final (\d+\.\d+) s after end of audio$")
@@ -193,8 +195,8 @@ def fillers_from_source():
     return re.findall(r'"([^"]+)"', block.group(1))
 
 
-def model_installed(home, model_id):
-    catalog = (ROOT / "data/models.toml").read_text(encoding="utf-8")
+def model_installed(home, model_id, data):
+    catalog = (data / "models.toml").read_text(encoding="utf-8")
     for block in catalog.split("[[model]]"):
         if re.search(rf'^id = "{re.escape(model_id)}"$', block, re.M):
             files = re.search(r"^files = \{(.*)\}$", block, re.M).group(1)
@@ -265,7 +267,7 @@ def run_mode(name, args, items, fillers, load):
     env = {k: v for k, v in os.environ.items() if k not in ("KOEINPUT_LOG_TEXT", "RUST_LOG")}
     home = args.work / "home"
     env.update(HOME=str(home), XDG_CONFIG_HOME=str(cfg_home), XDG_DATA_HOME=str(home / ".local/share"),
-               KOEINPUT_DATA_DIR=str(ROOT / "data"))
+               KOEINPUT_DATA_DIR=str(args.data))
     paths = {str(args.work / "eval-data" / it["audio"]): it["id"] for it in items}
     raw = args.out / "raw"
     raw.mkdir(exist_ok=True)
@@ -326,6 +328,19 @@ def load_rows(out, name):
     return rows, json.loads((out / "raw" / f"{name}.meta.json").read_text())
 
 
+def term_scores(rows, refs, script):
+    """CER of the read items with and without Latin letters, and the reference terms and numerals found."""
+    pair = lambda i: (norm(refs[i]["reference"]), norm(rows[i]["text"]))
+    has_latin = lambda i: re.search("[A-Za-z]", refs[i]["reference"])
+    flat = lambda t: "".join(unicodedata.normalize("NFKC", t).split())
+    found = lambda key: [flat(t) in flat(rows[i]["text"]) for i in script for t in refs[i].get(key, [])]
+    folded = [flat(t).lower() in flat(rows[i]["text"]).lower() for i in script for t in refs[i].get("terms", [])]
+    return dict(cer_latin=cer_with_ci([pair(i) for i in script if has_latin(i)]),
+                cer_other=cer_with_ci([pair(i) for i in script if not has_latin(i)]),
+                terms=(sum(folded), len(folded)), terms_cased=sum(found("terms")),
+                numerals=(sum(found("numerals")), len(found("numerals"))))
+
+
 def score(rows, refs):
     kind = lambda i: refs[i]["kind"]
     script = [i for i in rows if kind(i) == "script"]
@@ -346,6 +361,7 @@ def score(rows, refs):
                 intervals.append(max(TICK_S, b["wall"] - a["wall"]))
     free = [i for i in rows if kind(i) == "free"]
     return dict(
+        **term_scores(rows, refs, script),
         cer=cer_with_ci(pairs), n_script=len(script), n_speech=len(speech),
         inner=inner, mid=mid, mid_items=mid_items, ends_found=ends_found, ends_total=ends_total,
         final_p50=pctl(finals, 50), final_p90=pctl(finals, 90), final_max=max(finals, default=None),
@@ -432,7 +448,7 @@ def summary(out, refs, fillers):
     L += ["## Final text (no load)", "",
           "| Mode | threads | CER (95% CI) | inner 。 | mid-sentence 。 (items) | sentence ends found | final p50 | final p90 | final max | free items: inner 。 | free items: inner ？ | noise items with text | peak RSS |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for name in ("join", "whole", "cohere", "idle-t4", "idle-t16", "split600", "split800", "split1000"):
+    for name in ("join", "whole", "cohere", "idle-t4", "idle-t16", "split600", "split800", "split1000", "cohere2"):
         if name not in scores:
             continue
         s, m = scores[name], metas[name]
@@ -444,6 +460,14 @@ def summary(out, refs, fillers):
                  f"{s['free_inner']} ({s['n_free']} items) | {s['free_questions']} | "
                  f"{s['noise_text']}/{s['n_noise']} | "
                  f"{rss_gib(m)} |")
+    pct = lambda c: f"{c[0] * 100:.1f}%" if c else "n/a"
+    L += ["", "## Terms (read-script items)", "",
+          "| Mode | CER | CER, items with Latin letters | CER, other items | terms found | terms with the right case | numerals |",
+          "|---|---|---|---|---|---|---|"]
+    for name, s in scores.items():
+        L.append(f"| {name} | {pct(s['cer'])} | {pct(s['cer_latin'])} | {pct(s['cer_other'])} | "
+                 f"{s['terms'][0]}/{s['terms'][1]} | {s['terms_cased']}/{s['terms'][1]} | "
+                 f"{s['numerals'][0]}/{s['numerals'][1]} |")
     L += ["", "## Threads, with and without load", "",
           "Load: one busy loop per CPU at nice 10, the recognizer at nice 0. If the script is started under `nice`, both move up by that amount (the load is capped at 19).", "",
           "| Mode | threads | load | final p50 | final p90 | final max | partial interval p50 | partial interval p90 | CER |",
@@ -521,6 +545,7 @@ def main():
     ap.add_argument("--work", type=Path, default=ROOT / "work")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--bin", type=Path, default=ROOT / "target/release/koeinput")
+    ap.add_argument("--data", type=Path, default=ROOT / "data", help="directory with models.toml")
     ap.add_argument("--modes", default=",".join(MODES))
     ap.add_argument("--score-only", action="store_true")
     args = ap.parse_args()
@@ -545,7 +570,7 @@ def main():
                 if name not in MODES:
                     sys.exit(f"unknown mode {name}; modes: {', '.join(MODES)}")
                 need = NEEDS.get(name)
-                if need and not model_installed(args.work / "home", need):
+                if need and not model_installed(args.work / "home", need, args.data):
                     print(f"{name}: skipped, {need} is not installed in {args.work / 'home'}", flush=True)
                     continue
                 run_mode(name, args, items, fillers, load)
