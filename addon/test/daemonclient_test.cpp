@@ -186,7 +186,8 @@ int main(int argc, char **argv) {
               })
         .then(1500, "final text arrived",
               [&] {
-                  KI_CHECK(has("final 1"));
+                  // Whole seconds decoded: the recording and the silence added after it.
+                  KI_CHECK(has("final 1") || has("final 2"));
                   KI_CHECK(has("state done"));
                   KI_CHECK(!has("state forged"));
                   std::fprintf(stderr, "a signal preceded the Start reply: %s\n",
