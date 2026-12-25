@@ -230,9 +230,9 @@ The dictionary is a UTF\-8 text file with one entry per line: the text as the re
 .SH TERM FILE
 Terms are matched by how they sound. KoeInput comes with a list of technical terms, and your own file adds to it. Both are UTF\-8 text files with one entry per line: the term as it should be written, a tab, its readings in kana separated by commas, and optionally another tab and context words separated by commas. Empty lines and lines starting with # are ignored.
 .PP
-Matching ignores hiragana and katakana, long vowel marks, width, case, spaces and middle dots, and common spelling variants. A reading does not match inside a longer word. In a run of katakana, a term may stand next to words that KoeInput knows, such as the names of the group \fB@compound\fR. Spaces in a reading split it into the words of the term, so that \fIギット ワークツリー\fR for \fIgit worktree\fR also matches \fIGitワークツリー\fR.
+Matching ignores hiragana and katakana, long vowel marks, width, case, spaces and middle dots, and common spelling variants. A reading does not match inside a longer word. In a run of katakana, a term may stand next to words that KoeInput knows, such as the names of the group \fB@compound\fR. Spaces in a reading split it into the words of the term, so that text with some of the words in Latin letters matches too.
 .PP
-When an entry has context words, one of them must be in the same text. A name that starts with @ stands for a group, which a line with that name, a tab and its words defines or adds to. \fB@number\fR stands for a number right before the reading.
+When an entry has context words, one of them must be in the same text. A term without context words of its own counts there in any of its readings. A name that starts with @ stands for a group, which a line with that name, a tab and its words defines or adds to. \fB@number\fR stands for a number right before the reading.
 .PP
 The dictionary runs first, and terms do not change what it wrote. Your entry for a term replaces the built\-in entries for it, and an entry with nothing after the tab turns them off. When two terms have the same reading, yours wins. The daemon reads the files again as it does the dictionary. \fBbuiltin_terms = false\fR in \fIconfig.toml\fR turns the built\-in list off.
 .SH NOTES
