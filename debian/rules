@@ -77,6 +77,7 @@ override_dh_auto_install:
 	install -D -m 0644 data/koeinput.service debian/tmp/usr/lib/systemd/user/koeinput.service
 	install -D -m 0644 data/org.nemui.KoeInput.service debian/tmp/usr/share/dbus-1/services/org.nemui.KoeInput.service
 	install -D -m 0644 data/models.toml debian/tmp/usr/share/koeinput/models.toml
+	install -D -m 0644 data/terms.tsv debian/tmp/usr/share/koeinput/terms.tsv
 
 # Checks the files that ship, which dh_strip is about to strip.
 execute_before_dh_strip:

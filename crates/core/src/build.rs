@@ -1,7 +1,7 @@
 use crate::config::{Config, Paths};
 use crate::engine::{Engine, VadFactory};
 use crate::models::{Catalog, ModelEntry, VAD_MODEL_ID};
-use crate::postprocess::{PostProcessor, load_dictionary};
+use crate::postprocess::{PostProcessor, RuleFiles};
 use crate::recognizer::{Recognizer, SherpaOffline};
 use crate::session::SessionConfig;
 use crate::vad::{SileroVad, Vad};
@@ -35,6 +35,16 @@ pub fn dictionary_path(paths: &Paths, cfg: &Config) -> std::path::PathBuf {
     cfg.dictionary
         .clone()
         .unwrap_or_else(|| paths.dictionary_file.clone())
+}
+
+/// The dictionary and term lists in effect.
+pub fn rule_files(paths: &Paths, cfg: &Config) -> RuleFiles {
+    RuleFiles {
+        dictionary: dictionary_path(paths, cfg),
+        terms: paths.terms_file.clone(),
+        builtin_terms: paths.builtin_terms_file.clone(),
+        use_builtin_terms: cfg.builtin_terms,
+    }
 }
 
 fn catalog(paths: &Paths) -> Result<Catalog, BuildError> {
@@ -83,11 +93,8 @@ pub fn load_main(paths: &Paths, cfg: &Config) -> Result<(Engine, String), BuildE
             });
         }
     }
-    let dict = load_dictionary(&dictionary_path(paths, cfg))
+    let post = PostProcessor::load(&rule_files(paths, cfg))
         .map_err(|e| BuildError::Load(e.to_string()))?;
-    for w in &dict.warnings {
-        tracing::warn!("{w}");
-    }
     let rec = SherpaOffline::new(entry, &paths.models_dir, effective_threads(cfg.threads))
         .map_err(|e| BuildError::Load(e.to_string()))?;
     let vad_model = vad_entry
@@ -103,7 +110,7 @@ pub fn load_main(paths: &Paths, cfg: &Config) -> Result<(Engine, String), BuildE
         rec: Arc::new(rec),
         final_rec: None,
         vad,
-        post: Arc::new(PostProcessor::new(dict.pairs)),
+        post: Arc::new(post),
     };
     Ok((engine, entry.id.clone()))
 }
@@ -156,16 +163,7 @@ mod tests {
     #[test]
     fn missing_vad_hint_names_the_vad_model() {
         let tmp = tempfile::tempdir().unwrap();
-        let paths = Paths {
-            config_file: tmp.path().join("config.toml"),
-            dictionary_file: tmp.path().join("dictionary.toml"),
-            models_dir: tmp.path().join("models"),
-            catalog_file: Path::new(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../data/models.toml"
-            ))
-            .into(),
-        };
+        let paths = test_paths(tmp.path());
         let cfg = Config::default();
         let missing = |p: &Paths| match load_engine(p, &cfg) {
             Err(BuildError::NoModel { id, hint }) => (id, hint),
@@ -224,15 +222,14 @@ mod tests {
     }
 
     fn test_paths(dir: &Path) -> Paths {
+        let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data"));
         Paths {
             config_file: dir.join("config.toml"),
             dictionary_file: dir.join("dictionary.tsv"),
+            terms_file: dir.join("terms.tsv"),
             models_dir: dir.join("models"),
-            catalog_file: Path::new(concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../data/models.toml"
-            ))
-            .into(),
+            catalog_file: data.join("models.toml"),
+            builtin_terms_file: data.join("terms.tsv"),
         }
     }
 

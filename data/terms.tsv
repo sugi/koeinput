@@ -1,0 +1,869 @@
+# Technical terms that recognizers write in katakana, with their readings.
+# This file comes with KoeInput and is replaced by updates. Put your own terms in
+# ~/.config/koeinput/terms.tsv, which has the same format, or use "koeinput term".
+#
+#   term<TAB>readings<TAB>context
+#
+# readings  One or more, separated by commas. Spaces split a reading into the words of
+#           the term, so that a mix such as Gitワークツリー matches too. Vowel length,
+#           hiragana or katakana, width and common spelling variants need no entry.
+# context   Words separated by commas, one of which must be in the same text. A reading
+#           that is also an ordinary word must have a context. A term without a context
+#           counts in any of its readings, so Docker covers ドッカー. A context word that
+#           holds the reading itself, as ルート権限 for ルート, counts only where it stands.
+#           @name stands for a group, and @number for a digit right before the reading.
+#
+# A line that starts with @ defines a group. @compound lists the katakana words that may
+# stand next to a term without a break, as in ドッカーコンテナ.
+# A term that is its own reading keeps an ordinary word or a command name as it is.
+
+@compound	アーキテクチャ,アイコン,アカウント,アクション,アシスタント,アセンブリ,アップグレード,アップデート,アドオン,アドレス,アプリ,アプリケーション,アラート,イベント,イメージ,インスタンス,インストーラ,インストーラー,インストール,インターフェース,インデックス,インフラ,ウィジェット,ウィンドウ,ウェブ,エージェント,エクスポート,エディタ,エディター,エミュレータ,エミュレーター,エラー,エンジニア,エンジン,エンドポイント,オブジェクト,カーネル,カスタム,カラム,カレンダー,キー,クエリ,クライアント,クラス,クラスタ,クラスター,グループ,ケーブル,ゲートウェイ,コア,コード,コマンド,コマンドライン,コミット,コミュニティ,コンソール,コンテナ,コントローラ,コントローラー,コンパイラ,コンパイラー,コンポーネント,サーバ,サーバー,サービス,サイト,サブコマンド,サポート,サンプル,システム,ジョブ,スキーマ,スクリプト,ストレージ,スレッド,セキュリティ,セッション,セットアップ,ソース,ソースコード,ソケット,ソフト,ソフトウェア,ターミナル,ダイアログ,タグ,タスク,ダッシュボード,チップ,チャート,チャット,チャンネル,チュートリアル,ツール,ツールキット,ツールチェーン,ツールチェイン,ディストリビューション,ディストロ,ディレクトリ,データ,データベース,テーブル,テーマ,デーモン,デスクトップ,テスト,デバイス,デバッガ,デバッガー,デバッグ,デプロイ,テンプレート,トークン,ドキュメント,ドメイン,ドライバ,ドライバー,ドライブ,ネイティブ,ネットワーク,ノード,バージョン,パーサー,バイナリ,パイプライン,バインディング,バグ,パス,パスワード,バックアップ,バックエンド,パッケージ,パッケージマネージャ,パッケージマネージャー,パッチ,ビルド,ファイル,ファイルシステム,フォーマット,フォルダ,フォルダー,フォント,プラグイン,ブラウザ,ブラウザー,ブランチ,プログラマー,プログラミング,プログラム,プロジェクト,プロセス,プロトコル,フロントエンド,プロンプト,フレームワーク,ページ,ヘッダ,ヘッダー,ポート,ホスト,ボット,ボリューム,マージ,マイグレーション,マシン,マップ,マニュアル,ミーティング,メソッド,メッセージ,メモリ,メモリー,モジュール,モデル,ユーザ,ユーザー,ライブラリ,ライブラリー,ラッパー,ランタイム,ランナー,リクエスト,リスト,リポジトリ,リモート,リリース,リンター,ルーター,レジストリ,レスポンス,レビュー,レポジトリ,ローカル,ログ,ワークスペース,ワークフロー
+
+# Context groups
+
+@code	プログラミング,プログラム,プログラマー,コンパイル,コンパイラ,コンパイラー,ソースコード,リファクタリング,関数,変数,構文,フレームワーク,ライブラリ,スクリプト,実装,デバッグ
+@language	プログラミング言語,C言語,シー言語,C++,C#,Java,JavaScript,TypeScript,Python,PHP,Kotlin,Haskell,Golang,Go言語,ゴー言語,Rust,Ruby
+@rust	cargo,カーゴ,cargo test,cargo build,cargo run,cargo check,cargo clippy,Cargo.toml,crate,クレート,所有権,借用,ライフタイム,トレイト,ボローチェッカー,clippy,tokio,serde,rustc,rustup,rustfmt,rust-analyzer,Tauri,unsafe,アンセーフ,FFI,Wasm,バインディング,メモリ安全,コンパイラ,コンパイラー,コンパイルエラー,ラスト製,ラスト言語,ラストで書,ラストで実装
+@go	goroutine,ゴールーチン,ゴルーチン,go.mod,ゴーモッド,gofmt,ゴーフォーマット,ゴー製,ゴーで書,ゴーで実装
+@shell	シェル,シェルスクリプト,スクリプト,ターミナル,コマンド,コマンドライン,zsh,Zsh,Linux,シバン
+@linux	Linux,Debian,Ubuntu,Fedora,Arch Linux,カーネル,ディストリビューション,ディストロ,systemd,デスクトップ環境
+@desktop	KDE,GTK,Wayland,X11,デスクトップ環境,Linux,ウィンドウマネージャ,ウィンドウマネージャー,ツールキット
+@browser	ブラウザ,ブラウザー,拡張機能,開発者ツール,デベロッパーツール,Firefox,Google Chrome
+@network	ネットワーク,ルータ,ルーター,パケット,IPアドレス,アイピーアドレス,TCP,UDP,プロトコル,サブネット
+@container	Docker,Podman,Kubernetes,k8s,コンテナ
+@kubernetes	Kubernetes,k8s,kubectl,マニフェスト,デプロイ
+@database	データベース,SQL,MySQL,PostgreSQL,クエリ
+@cloud	AWS,GCP,サーバーレス,クラウド
+@web	HTTP,API,ウェブサーバー,Webサーバー,エンドポイント,リクエスト,レスポンス
+@javascript	JavaScript,TypeScript,Node.js,npm,フロントエンド,React
+@python	Python
+@ai	AI,LLM,ChatGPT,チャットGPT,OpenAI,Anthropic,Claude,Claude Code,プロンプト,機械学習
+@model	LLM,量子化,ファインチューニング,推論,トークナイザー,自然言語処理,機械学習,ディープラーニング
+@data	ファイル,フォーマット,形式,パース,パーサー,シリアライズ,デシリアライズ,API,レスポンス,リクエスト,スキーマ,YAML,XML,CSV,オブジェクト,データ,設定,出力,構造体,文字列,エンドポイント
+
+# Ordinary phrases that a context word nearby must not change
+
+これでラスト	これでラスト
+これがラスト	これがラスト
+次がラスト	次がラスト
+ラストコミット	ラストコミット
+ラストテスト	ラストテスト
+ラストページ	ラストページ
+ラストメッセージ	ラストメッセージ
+ラストリリース	ラストリリース
+ラストレビュー	ラストレビュー
+ゴーを出	ゴーを出
+ゴーが出	ゴーが出
+パイソン柄	パイソン柄
+ラムダ式	ラムダ式
+リアクトする	リアクトする
+リアクトし	リアクトし
+クロード・モネ	クロードモネ
+フェドーラ帽	フェドーラ帽,フェドラ帽
+
+# Programming languages
+
+Rust	rust
+Rust	ラスト	@rust,@language
+C	シー	シー言語
+C++	シープラスプラス,シープラプラ
+C#	シーシャープ
+F#	エフシャープ	@language,.NET
+Java	ジャバ
+JavaScript	ジャバ スクリプト
+TypeScript	タイプ スクリプト
+Python	パイソン
+Ruby	ルビー	@code,@language,Rails,バンドラー
+Golang	ゴーラング
+Go	ゴー	@go,@language
+PHP	ピーエイチピー
+Perl	パール	@code,@language,正規表現
+Kotlin	コトリン
+Swift	スイフト,スウィフト	@code,@language,Xcode,iOS,macOS
+SwiftUI	スイフト ユーアイ
+Objective-C	オブジェクティブシー,オブジェクティブC
+Scala	スカラ	JVM,関数型言語,プログラミング言語
+Scala	scala
+Haskell	ハスケル
+OCaml	オーキャムル,オーキャメル
+Elixir	エリクサー	Erlang,関数型言語,プログラミング言語
+Elixir	elixir
+Erlang	アーラン,アーラング
+Lisp	リスプ
+Julia	ジュリア	数値計算,@language
+Julia	julia
+Lua	ルア	Neovim,Vim,WezTerm,スクリプト,プラグイン,@language
+Lua	lua
+Zig	ジグ	コンパイラ,コンパイラー,@language
+Dart	ダート	Flutter,フラッター,@language
+R	アール	アール言語
+COBOL	コボル
+Fortran	フォートラン
+MATLAB	マトラボ,マットラブ
+SQL	エスキューエル
+HTML	エイチティーエムエル
+CSS	シーエスエス
+Sass	サス	CSS
+XML	エックスエムエル
+YAML	ヤムル
+TOML	トムル
+JSON	ジェイソン	@data
+JSON	json
+JSONL	ジェイソンエル
+CSV	シーエスブイ
+TSV	ティーエスブイ
+Markdown	マーク ダウン
+LaTeX	ラテフ,ラテック
+GraphQL	グラフ キューエル
+WebAssembly	ウェブ アセンブリ
+Wasm	ワズム
+Bash	バッシュ	@shell
+Zsh	ゼットシェル,ゼットエスエイチ,ズィーシェル
+PowerShell	パワー シェル
+Solidity	ソリディティ
+Verilog	ベリログ,ヴェリログ
+VHDL	ブイエイチディーエル
+.NET	ドットネット
+
+# Rust tools and libraries
+
+cargo	カーゴ	Rust,crate,クレート,rustup,clippy,TOML,サブコマンド,ワークスペース,ビルド
+cargo add	カーゴ アド
+cargo bench	カーゴ ベンチ
+cargo build	カーゴ ビルド
+cargo check	カーゴ チェック
+cargo clean	カーゴ クリーン
+cargo clippy	カーゴ クリッピー
+cargo doc	カーゴ ドック	@rust
+cargo fmt	カーゴ フォーマット,カーゴ エフエムティー
+cargo install	カーゴ インストール
+cargo publish	カーゴ パブリッシュ
+cargo run	カーゴ ラン
+cargo test	カーゴ テスト
+cargo update	カーゴ アップデート
+Cargo.toml	カーゴトムル,カーゴドットトムル
+Cargo.lock	カーゴドットロック
+Cargo.lock	カーゴロック	@rust,Rust,依存,コミット
+crates.io	クレーツアイオー,クレーツドットアイオー
+clippy	クリッピー
+rustc	ラストシー	@rust
+rustfmt	ラストエフエムティー
+rustfmt	ラストフォーマット	@rust
+rustup	ラストアップ
+rust-analyzer	ラストアナライザー,ラストアナライザ
+rustls	ラストティーエルエス
+rustdoc	ラストドック	@rust
+serde	サーデ,セルデ
+tokio	トキオ	Rust,クレート,非同期,async,cargo,ランタイム
+axum	アクサム
+Tauri	タウリ
+wasm-bindgen	ワズムバインドジェン
+FFI	エフエフアイ
+
+# Git and code review
+
+Git	ギット
+git add	ギット アド
+git bisect	ギット バイセクト
+git blame	ギット ブレイム
+git checkout	ギット チェックアウト
+git cherry-pick	ギット チェリーピック
+git clone	ギット クローン
+git commit	ギット コミット
+git config	ギット コンフィグ
+git diff	ギット ディフ
+git fetch	ギット フェッチ
+git init	ギット イニット
+git log	ギット ログ
+git merge	ギット マージ
+git pull	ギット プル
+git push	ギット プッシュ
+git rebase	ギット リベース
+git reset	ギット リセット
+git restore	ギット リストア
+git revert	ギット リバート
+git show	ギット ショー
+git stash	ギット スタッシュ
+git status	ギット ステータス
+git submodule	ギット サブモジュール
+git switch	ギット スイッチ
+git worktree	ギット ワークツリー
+worktree	ワークツリー	git,Git,ブランチ,リポジトリ,チェックアウト
+.gitignore	ドットギットイグノア,ギットイグノア
+GitHub	ギット ハブ
+GitHub Actions	ギット ハブ アクションズ,ギット ハブ アクション
+GitHub Copilot	ギット ハブ コパイロット
+GitHub Pages	ギット ハブ ページズ
+GitLab	ギット ラブ
+Bitbucket	ビットバケット
+README	リードミー
+PR	ピーアール
+WIP	ダブリューアイピー
+LGTM	エルジーティーエム
+CI	シーアイ
+CI/CD	シーアイシーディー,CICD
+
+# Build tools, shells and commands
+
+.env	ドットエンブ,ドットイーエヌブイ
+apt	アプト	Debian,Ubuntu,パッケージ,リポジトリ,コマンド
+apt install	アプト インストール
+apt update	アプト アップデート
+apt upgrade	アプト アップグレード
+apt-get	アプトゲット
+Base64	ベースロクヨン,ベース64
+chmod	シーエイチモッド
+chmod	チェンジモード	@shell,パーミッション,権限
+CMake	シーメイク
+cron	クーロン,クロン	ジョブ,定期実行,crontab,スケジュール,デーモン,バッチ
+crontab	クロンタブ,クーロンタブ
+curl	カール	@web,コマンド,wget,ダウンロード,叩
+diff	ディフ
+dpkg	ディーパッケージ,ディーピーケージー
+debhelper	デブヘルパー
+lintian	リンティアン
+Emacs	イーマックス
+FFmpeg	エフエフエムペグ,エフエフ エムペグ
+EOF	イーオーエフ
+fzf	エフゼットエフ
+GCC	ジーシーシー
+gdb	ジーディービー
+GNU	グヌー,グニュー
+GnuPG	ジーエヌユーピージー
+GPG	ジーピージー
+grep	グレップ
+Homebrew	homebrew
+Homebrew	ホームブリュー	macOS,Mac,Linux,インストール,パッケージ,コマンド
+htop	エイチトップ
+IntelliJ	インテリ ジェイ
+int8	イントエイト
+journalctl	ジャーナルシーティーエル,ジャーナルコントロール
+jq	ジェイキュー
+LLVM	エルエルブイエム
+localhost	ローカルホスト
+ls	エルエス	@shell
+LSP	エルエスピー
+make	メイク	Makefile,CMake,GCC,コンパイル
+Makefile	メイク ファイル
+Neovim	ネオビム,ネオヴィム
+printf	プリントエフ
+PyCharm	パイ チャーム
+regex	レジェックス
+ripgrep	リップグレップ
+RPM	アールピーエム
+rsync	アールシンク
+stderr	スタンダードエラー,エスティーディーエラー
+stdin	エスティーディーイン
+stdin	スタンダードイン	stdout,stderr,標準入力,@shell
+stdout	スタンダードアウト,エスティーディーアウト
+strace	エストレース
+TTY	ティーティーワイ
+sudo	スードゥー,スドゥー,スード
+systemctl	システムシーティーエル
+tmux	ティーマックス,ティーマルクス
+UTF-8	ユーティーエフエイト,ユーティーエフハチ,ユーティーエフ8,UTF8
+Unicode	ユニコード
+ASCII	アスキー	文字コード,文字列,文字,コード,エンコーディング
+Shift_JIS	シフトジス
+UUID	ユーユーアイディー
+Vim	ヴィム
+Vim	ビム	Neovim,Emacs,VS Code,エディタ,エディター,ターミナル,プラグイン,キーバインド
+Visual Studio	ビジュアル スタジオ
+Visual Studio Code	ビジュアル スタジオ コード
+VS Code	ブイエス コード
+wget	ダブリューゲット,ダブルゲット
+WezTerm	ウェズ ターム
+xargs	エックスアーグス
+Xcode	エックスコード
+
+# Containers, infrastructure and operations
+
+Ansible	アンシブル
+Argo CD	アルゴ シーディー
+Circle CI	サークル シーアイ
+containerd	コンテナディー
+Containerfile	コンテナファイル	Podman,Dockerfile
+Datadog	データドッグ
+DevOps	デブ オプス
+Docker	ドッカー
+docker build	ドッカー ビルド
+Docker Compose	ドッカー コンポーズ
+Docker Desktop	ドッカー デスクトップ
+docker compose down	ドッカー コンポーズ ダウン
+docker compose up	ドッカー コンポーズ アップ
+docker exec	ドッカー エグゼック
+Docker Hub	ドッカー ハブ
+docker pull	ドッカー プル
+docker push	ドッカー プッシュ
+docker run	ドッカー ラン
+Dockerfile	ドッカーファイル
+Grafana	グラファナ
+HAProxy	エイチエープロキシ
+Helm	ヘルム	@kubernetes
+Istio	イスティオ
+Jenkins	jenkins
+Jenkins	ジェンキンス	CI,CI/CD,ジョブ,パイプライン,ビルド,デプロイ,プラグイン
+k8s	ケーエイツ,ケーハチエス,ケーエイトエス
+kubectl	クーベコントロール,クーベシーティーエル,キューブコントロール,キューブシーティーエル
+Kubernetes	クバネティス,クーバネティス,クーベネティス,クーベルネテス,クバネテス,クーバネテス,キューバネティス,キューバネテス,クバネティクス,クーバネティクス
+MLOps	エムエル オプス
+OpenShift	オープン シフト	@container,@kubernetes,Red Hat
+Podman	ポッドマン,ポドマン
+Prometheus	プロメテウス	Grafana,メトリクス,監視,アラート,モニタリング,エクスポーター
+Prometheus	prometheus
+Proxmox	プロックスモックス
+QEMU	キューエミュ,キュームー
+KVM	ケーブイエム
+Sentry	セントリー	エラー,監視,例外,スタックトレース
+Sentry	sentry
+SRE	エスアールイー
+SLA	エスエルエー
+SLO	エスエルオー
+Terraform	テラフォーム
+Vagrant	ベイグラント
+VirtualBox	バーチャル ボックス
+VM	ブイエム
+VMware	ブイエムウェア
+
+# Cloud
+
+AWS	エーダブリューエス,エーダブルエス
+AWS Lambda	エーダブリューエス ラムダ,エーダブルエス ラムダ
+Azure	アジュール
+BigQuery	ビッグ クエリ,ビッグ クエリー
+CDN	シーディーエヌ
+CloudFormation	クラウド フォーメーション
+Cloudflare	クラウドフレア
+Cloudflare Workers	クラウドフレア ワーカーズ
+CloudFront	クラウド フロント
+CloudWatch	クラウド ウォッチ
+Cloud Run	クラウド ラン
+DynamoDB	ダイナモ ディービー
+EC2	イーシーツー,イーシー2
+ECS	イーシーエス
+EKS	イーケーエス
+Firebase	ファイアベース
+GCP	ジーシーピー
+GKE	ジーケーイー
+Google Cloud	グーグル クラウド
+Heroku	ヘロク
+IaC	アイエーシー
+IAM	アイエーエム
+IAM	アイアム	@cloud,ロール,ポリシー
+Lambda	ラムダ	@cloud
+Netlify	ネットリファイ
+RDS	アールディーエス
+S3	エススリー,エス3
+SaaS	サース
+Supabase	スーパベース,スパベース
+Vercel	バーセル,ヴァーセル
+VPC	ブイピーシー
+
+# Databases and middleware
+
+Apache	アパッチ	@web,Nginx,ライセンス,モジュール,サーバー,PHP
+Apache	apache
+DB	ディービー
+Elasticsearch	エラスティックサーチ
+Kafka	カフカ	メッセージキュー,ストリーミング,ブローカー,コンシューマー
+Kafka	kafka
+Kibana	キバナ	Elasticsearch,ログ,ダッシュボード
+Kibana	kibana
+MariaDB	マリア ディービー
+Memcached	メムキャッシュディー,メムキャッシュト
+MongoDB	モンゴ ディービー
+MySQL	マイ エスキューエル
+Nginx	エンジンエックス
+Oracle	オラクル	@database,@cloud,Java,JDK
+Oracle	oracle
+ORM	オーアールエム
+PostgreSQL	ポストグレ エスキューエル,ポストグレス エスキューエル,ポストグレス,ポストグレス キューエル,ポストグレ,ポスグレ
+RabbitMQ	ラビット エムキュー
+Redis	リーディス
+Redis	レディス	@database,キャッシュ,インメモリ,セッション,メモリ
+Snowflake	スノーフレーク	@database,BigQuery,データウェアハウス
+Spark	スパーク	Hadoop,分散処理,データフレーム,ビッグデータ
+Hadoop	ハドゥープ
+SQLite	エスキュー ライト,エスキューエル ライト,エスキュー エルライト
+Tomcat	トムキャット	Java,サーブレット,Apache,アパッチ
+
+# Web and application development
+
+Angular	アンギュラー,アンギュラ
+ABI	エービーアイ
+AST	エーエスティー
+async	エイシンク,アシンク
+async/await	エイシンクアウェイト,アシンクアウェイト
+await	アウェイト
+Babel	バベル	@javascript,webpack,トランスパイル
+Bootstrap	ブートストラップ	CSS,@javascript,HTML
+CMS	シーエムエス
+CLI	シーエルアイ
+CORS	コルス
+CRUD	クラッド	API,データベース,操作,画面
+CRUD	crud
+CSRF	シーエスアールエフ
+CSRF	シーサーフ	XSS,脆弱性,トークン,攻撃
+DSL	ディーエスエル
+DDD	ディーディーディー
+Deno	デノ,ディーノ	@javascript,ランタイム
+Django	ジャンゴ	@python,Flask,フラスク,フレームワーク
+Django	django
+DOM	ドム	@javascript,@browser,HTML
+E2E	イーツーイー,イー2イー
+Electron	エレクトロン	@javascript,Tauri,デスクトップアプリ,Chromium,アプリ
+enum	イーナム
+ESLint	イーエス リント
+Express	エクスプレス	@javascript
+FastAPI	ファスト エーピーアイ
+Figma	フィグマ
+Flask	フラスク	@python,Django,フレームワーク
+Flutter	フラッター	Dart,ダート,アプリ,iOS,Android,モバイル
+gRPC	ジーアールピーシー
+GUI	ジーユーアイ
+i18n	アイジュウハチエヌ,アイ18エヌ
+IDE	アイディーイー
+Jest	ジェスト
+jQuery	ジェイ クエリー,ジェイ クエリ
+I/O	アイオー
+LRU	エルアールユー
+JVM	ジェイブイエム
+Laravel	ララベル
+Next.js	ネクストジェイエス
+Node.js	ノードジェイエス,ノードドットジェイエス
+node_modules	ノードモジュールズ
+npm	エヌピーエム
+npm install	エヌピーエム インストール
+npm run	エヌピーエム ラン
+npx	エヌピーエックス
+Nuxt	ナクスト
+OAuth	オーオース,オーオーサ
+OSS	オーエスエス
+PID	ピーアイディー
+package.json	パッケージジェイソン,パッケージドットジェイソン
+Playwright	プレイライト
+pnpm	ピーエヌピーエム
+Prettier	プリティア
+pytest	パイテスト
+PyPI	パイピーアイ
+Qiita	キータ
+React	リアクト
+React Native	リアクト ネイティブ
+REST API	レスト エーピーアイ
+Ruby on Rails	ルビー オン レイルズ
+Rails	レイルズ
+SDK	エスディーケー
+Selenium	セレニウム	ブラウザ,ブラウザー,テスト,自動化,スクレイピング,@python
+SPA	エスピーエー
+SEO	エスイーオー
+Spring Boot	スプリング ブート
+SSR	エスエスアール
+Storybook	ストーリーブック	@javascript,コンポーネント
+Svelte	スベルト
+Tailwind	テイルウィンド
+Tailwind CSS	テイルウィンド シーエスエス
+TDD	ティーディーディー
+UI	ユーアイ
+UX	ユーエックス
+UI/UX	ユーアイユーエックス
+Unity	ユニティ	ゲーム,シェーダー,C#,3D
+Unreal Engine	アンリアル エンジン
+Vite	ヴィート,ヴィット	@javascript,ビルド,バンドラー,webpack,Vitest
+Vitest	ヴィテスト,ヴァイテスト
+Vue.js	ビュージェイエス
+Webhook	ウェブフック
+webpack	ウェブパック
+WebRTC	ウェブ アールティーシー
+WebSocket	ウェブ ソケット
+WebGL	ウェブ ジーエル
+WebGPU	ウェブ ジーピーユー
+WordPress	ワード プレス
+Yarn	ヤーン	npm,@javascript
+
+# Networks, protocols and security
+
+2FA	ツーエフエー
+AES	エーイーエス
+API	エーピーアイ
+ACL	エーシーエル
+BGP	ビージーピー
+Bluetooth	ブルートゥース
+CVE	シーブイイー
+DDoS	ディードス
+DHCP	ディーエイチシーピー
+DNS	ディーエヌエス
+FTP	エフティーピー
+HTTP	エイチティーティーピー
+HTTP/2	エイチティーティーピーツー,HTTPツー
+HTTP/3	エイチティーティーピースリー,HTTPスリー
+HTTPS	エイチティーティーピーエス
+ICMP	アイシーエムピー
+IMAP	アイマップ
+IoT	アイオーティー
+IP	アイピー
+iptables	アイピーテーブルズ,アイピーテーブル
+IPv4	アイピーブイフォー,アイピーブイヨン,アイピーブイ4
+IPv6	アイピーブイシックス,アイピーブイロク,アイピーブイ6
+IEEE	アイトリプルイー
+JWT	ジェイダブリューティー
+LAN	エルエーエヌ
+LAN	ラン	無線ラン,有線ラン
+LDAP	エルダップ
+Let's Encrypt	レッツ エンクリプト
+MAC	マック	マックアドレス
+MFA	エムエフエー
+MQTT	エムキューティーティー
+MTU	エムティーユー
+NAS	エヌエーエス
+NAT	ナット	@network,ポート,ゲートウェイ
+NFC	エヌエフシー
+NFS	エヌエフエス
+NTP	エヌティーピー
+OpenSSH	オープン エスエスエイチ
+OpenSSL	オープン エスエスエル
+ping	ピング	@network,疎通,コマンド,サーバー,応答
+QUIC	クイック	UDP,HTTP/3,TLS
+QUIC	quic
+QR	キューアール
+RSA	アールエスエー
+RTT	アールティーティー
+Samba	サンバ	@linux,ファイル共有,共有フォルダ,ファイルサーバー,Windows
+SAML	サムル
+SBOM	エスボム
+SFTP	エスエフティーピー
+SHA-256	シャーニゴロ,シャーニーゴーロク,シャー256
+SMTP	エスエムティーピー
+SSH	エスエスエイチ
+SSID	エスエスアイディー
+SSL	エスエスエル
+SSO	エスエスオー
+Tailscale	テイル スケール
+TCP	ティーシーピー
+TCP/IP	ティーシーピーアイピー
+TLS	ティーエルエス
+TOTP	ティーオーティーピー
+TTL	ティーティーエル
+UDP	ユーディーピー
+URI	ユーアールアイ
+URL	ユーアールエル
+VLAN	ブイラン
+VPN	ブイピーエヌ
+WAF	ダブリューエーエフ
+Wi-Fi	ワイファイ,wifi
+WireGuard	ワイヤー ガード	@network,VPN,トンネル,Tailscale
+XSS	エックスエスエス
+
+# Linux and desktops
+
+AlmaLinux	アルマ リナックス
+Alpine	アルパイン	@container,@linux
+Alpine Linux	アルパイン リナックス
+AppArmor	アップアーマー
+AppImage	アップ イメージ	@linux,Flatpak,配布,実行
+Arch Linux	アーチ リナックス
+Arch	アーチ	@linux,AUR,pacman
+AUR	エーユーアール
+BIOS	バイオス
+Blender	ブレンダー	3D,モデリング,レンダリング
+Btrfs	バターエフエス,ビーツリーエフエス
+CentOS	セント オーエス
+Chrome	クローム	@browser,タブ
+Chrome	chrome
+Chromium	クロミウム	@browser,Electron,エレクトロン
+Chromium	chromium
+D-Bus	ディーバス,dバス
+Debian	デビアン
+DKMS	ディーケーエムエス
+dnf	ディーエヌエフ
+eBPF	イービーピーエフ
+Edge	エッジ	@browser,Microsoft
+ext4	イーエックスティーフォー,イーエックスティー4
+fcitx	エフシーアイティーエックス,ファイティクス,ファイティックス,エフサイティクス
+fcitx5	エフシーアイティーエックスファイブ,ファイティクスファイブ,ファイティックスファイブ,エフサイティクスファイブ,エフシーアイティーエックス5,ファイティクス5
+Fedora	フェドーラ
+Firefox	ファイア フォックス
+Flatpak	フラットパック
+Gentoo	ジェンツー
+GIMP	ギンプ
+GNOME	グノーム
+GNOME	ノーム	@desktop
+Google Chrome	グーグル クローム
+GRUB	グラブ	ブートローダー,ブートローダ,カーネル,UEFI,パーティション
+GRUB	grub
+GTK	ジーティーケー
+Hyprland	ハイパーランド,ハイプランド
+IBus	アイ バス	@linux,fcitx,fcitx5,Mozc,IME,日本語入力
+IME	アイエムイー
+Inkscape	インクスケープ
+KDE	ケーディーイー
+KDE Plasma	ケーディーイー プラズマ
+KWin	ケー ウィン
+LibreOffice	リブレ オフィス
+Linux	リナックス,ライナックス
+Linux Mint	リナックス ミント
+LUKS	エルユーケーエス
+LVM	エルブイエム
+Mozc	モズク	fcitx,fcitx5,日本語入力,辞書,変換,IME,インプットメソッド
+Mozc	mozc
+NixOS	ニックス オーエス
+OBS	オービーエス
+openSUSE	オープン スーゼ
+pacman	パックマン	@linux,AUR,パッケージ
+PipeWire	パイプ ワイヤー
+PKGBUILD	パッケージビルド	Arch Linux,AUR,pacman
+PPA	ピーピーエー
+PulseAudio	パルス オーディオ
+Qt	キュート,キューティー	@desktop,C++,ウィジェット
+Qt	qt
+Red Hat	レッド ハット
+RHEL	アールエイチイーエル
+Rocky Linux	ロッキー リナックス
+Safari	サファリ	@browser,Chrome,クローム,iPhone
+Safari	safari
+SELinux	エスイー リナックス
+systemd	システムディー,システムd,システムド
+Thunderbird	サンダーバード	メール,メーラー,Mozilla,モジラ,Firefox
+Thunderbird	thunderbird
+Ubuntu	ウブントゥ,ウブントウ
+UEFI	ユーイーエフアイ
+Wayland	ウェイランド
+WirePlumber	ワイヤー プラマー
+WSL	ダブリューエスエル
+X11	エックスイレブン,エックスジュウイチ,エックス11
+XDG	エックスディージー
+Xorg	エックスオルグ
+XWayland	エックス ウェイランド
+ZFS	ゼットエフエス
+root	ルート	ルート権限,ルートユーザー,ルートユーザ,ルートアカウント,ルートパスワード
+
+# AI
+
+AI	エーアイ
+Anthropic	アンソロピック,アンスロピック
+ASR	エーエスアール
+BERT	バート	@model
+ChatGPT	チャット ジーピーティー
+Claude	クロード	@ai,ソネット,オーパス,ジェミニ,Gemini,MCP,API,トークン
+Claude	claude
+Claude Code	クロード コード
+Codex	コーデックス	@ai,クロード,エージェント
+Cohere	コヒア,コーヒア
+Cohere Transcribe	コヒア トランスクライブ,コーヒア トランスクライブ
+Copilot	コパイロット	@ai,GitHub,Microsoft,補完,VS Code
+Copilot	copilot
+CTC	シーティーシー
+CUDA	クーダ
+DeepSeek	ディープ シーク
+Gemini	ジェミニ	@ai,クロード,Google
+Gemini	gemini
+Gemma	ジェマ	@model,Google
+GPT	ジーピーティー
+GPU	ジーピーユー
+Grok	グロック	@ai
+Grok	grok
+Hugging Face	ハギング フェイス
+Jupyter	ジュパイター
+Jupyter	ジュピター	@python,ノートブック
+Jupyter Notebook	ジュピター ノートブック
+Keras	ケラス
+LangChain	ラング チェーン
+Llama	ラマ	@model,@ai
+Llama	llama
+llama.cpp	ラマシーピーピー,ラマドットシーピーピー
+LLM	エルエルエム
+LoRA	ローラ	ファインチューニング,Stable Diffusion,量子化,拡散モデル
+LoRA	lora
+Matplotlib	マットプロットリブ
+MCP	エムシーピー
+Mistral	ミストラル	@model,@ai
+Mistral	mistral
+NLP	エヌエルピー
+NPU	エヌピーユー
+NumPy	ナムパイ,ナンパイ	@python,配列,行列
+NumPy	numpy
+OCR	オーシーアール
+Ollama	オラマ
+ONNX	オーエヌエヌエックス,オンエヌエックス
+ONNX	オニキス,オニックス	ランタイム,推論,エクスポート,PyTorch,量子化
+ONNX Runtime	オニキス ランタイム,オニックス ランタイム,オーエヌエヌエックス ランタイム
+OpenAI	オープン エーアイ
+OpenCV	オープン シーブイ
+Opus	オーパス	Claude,クロード,Anthropic,コーデック
+pandas	パンダス
+Parakeet	パラキート
+PyTorch	パイ トーチ
+Qwen	クウェン
+RAG	ラグ	ベクトル検索,ベクトルデータベース,検索拡張生成,埋め込み,エンベディング
+ReazonSpeech	リーゾン スピーチ,レアゾン スピーチ
+scikit-learn	サイキットラーン
+SenseVoice	センス ボイス
+sherpa-onnx	シェルパオニキス,シェルパオニックス,シェルパオーエヌエヌエックス
+Silero	シレロ
+Sonnet	ソネット	Claude,クロード,Anthropic
+Stable Diffusion	ステーブル ディフュージョン
+TensorFlow	テンソル フロー
+TPU	ティーピーユー
+TTS	ティーティーエス
+VAD	ブイエーディー
+vLLM	ブイエルエルエム
+Whisper	ウィスパー	@ai,音声認識,文字起こし,書き起こし
+Zipformer	ジップフォーマー
+
+# Hardware
+
+3D	スリーディー,3ディー
+AMD	エーエムディー
+AVX	エーブイエックス
+amd64	エーエムディーロクヨン,エーエムディー64
+Arduino	アルドゥイーノ,アルデュイーノ
+arm64	アームロクヨン,アーム64
+CPU	シーピーユー
+FPGA	エフピージーエー
+GPIO	ジーピーアイオー
+HDD	エイチディーディー
+HDMI	エイチディーエムアイ
+Intel	インテル	CPU,AMD,プロセッサ,プロセッサー,GPU,ドライバ,ドライバー
+LED	エルイーディー
+NVIDIA	エヌビディア
+NVMe	エヌブイエムイー
+PC	ピーシー
+PCIe	ピーシーアイイー,ピーシーアイエクスプレス
+Raspberry Pi	ラズパイ
+Raspberry Pi	ラズベリー パイ	@linux,GPIO,サーバー,センサー,基板,電子工作,SDカード
+RISC-V	リスクファイブ
+RTX	アールティーエックス
+SDカード	エスディーカード
+SIMD	シムド
+SSD	エスエスディー
+USB	ユーエスビー
+USB Type-C	ユーエスビー タイプシー,ユーエスビー タイプC
+VR	ブイアール
+x86	エックスハチロク,エックス86
+
+# Products and services
+
+Android	アンドロイド	スマホ,スマートフォン,アプリ,端末,タブレット,iPhone,iOS,Kotlin,SDK
+Android	android
+Android Studio	アンドロイド スタジオ
+Apple	アップル	iPhone,iPad,Mac,MacBook,macOS,iOS
+Apple	apple
+Bitwarden	ビットウォーデン
+Confluence	コンフルエンス
+Discord	ディスコード
+Dropbox	ドロップボックス
+Excel	エクセル
+Facebook	フェイスブック
+Gmail	ジーメール
+Google	グーグル
+Instagram	インスタグラム
+iOS	アイオーエス
+iPad	アイパッド
+iPhone	アイフォン,アイフォーン
+Jira	ジラ	チケット,課題管理,Confluence,スプリント
+Jira	jira
+KoeInput	コエ インプット,声 インプット
+Mac	mac
+Mac	マック	macOS,Windows,アップル,Apple,MacBook,iPhone,Linux,ターミナル,パソコン
+MacBook	マック ブック
+MacBook Air	マック ブック エアー
+MacBook Pro	マック ブック プロ
+macOS	マック オーエス
+Microsoft	マイクロソフト
+Microsoft Edge	マイクロソフト エッジ
+Notion	ノーション
+Obsidian	オブシディアン
+OneDrive	ワン ドライブ
+Outlook	アウトルック	メール,予定表,カレンダー,Microsoft,Teams,Excel
+PDF	ピーディーエフ
+PowerPoint	パワー ポイント
+Slack	スラック
+Teams	チームズ
+Trello	トレロ
+Twitter	ツイッター
+Windows	ウィンドウズ
+Word	ワード	Excel,PowerPoint,Microsoft,ワード文書,ワードファイル
+YouTube	ユー チューブ
+Zoom	ズーム	会議,ミーティング,オンライン,ウェビナー,画面共有,Teams
+
+# General abbreviations
+
+FAQ	エフエーキュー
+BI	ビーアイ
+CEO	シーイーオー
+CRM	シーアールエム
+CTO	シーティーオー
+DX	ディーエックス
+EC	イーシー
+EOL	イーオーエル
+ERP	イーアールピー
+FPS	エフピーエス
+GIF	ジフ	画像,動画,アニメーション
+GIF	gif
+ID	アイディー
+JPEG	ジェイペグ
+KPI	ケーピーアイ
+LTS	エルティーエス
+MP3	エムピースリー
+MP4	エムピーフォー
+MVP	エムブイピー
+OS	オーエス
+PNG	ピーエヌジー
+PoC	ピーオーシー
+QA	キューエー
+RFC	アールエフシー
+SNS	エスエヌエス
+SVG	エスブイジー
+W3C	ダブリュースリーシー
+WebP	ウェッピー
+ZIP	ジップ	ファイル,圧縮,解凍,展開,アーカイブ
+
+# Units, after a number only
+
+dB	デシベル	@number
+GB	ギガバイト	@number
+Gbps	ギガビーピーエス	@number
+GHz	ギガヘルツ	@number
+KB	キロバイト	@number
+kHz	キロヘルツ	@number
+MB	メガバイト	@number
+Mbps	メガビーピーエス	@number
+MHz	メガヘルツ	@number
+TB	テラバイト	@number
+
+# Spellings that are right as they are, next to a term with other capitals. They come last,
+# since the first entry decides the capitals of any other spelling.
+
+APT	APT
+Async	Async
+Cargo	Cargo
+Clippy	Clippy
+Fcitx	Fcitx
+MAC	MAC
+Make	Make
+Serde	Serde
+Tokio	Tokio
+Wget	Wget
+ansible	ansible
+arch	arch
+base64	base64
+bash	bash
+docker	docker
+emacs	emacs
+gcc	gcc
+git	git
+gpg	gpg
+kB	kB
+helm	helm
+koeinput	koeinput
+mysql	mysql
+nginx	nginx
+parakeet	parakeet
+perl	perl
+podman	podman
+python	python
+rpm	rpm
+ruby	ruby
+ssh	ssh
+terraform	terraform
+vim	vim
+zsh	zsh

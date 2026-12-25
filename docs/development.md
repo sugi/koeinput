@@ -148,6 +148,47 @@ koeinput dict list                  # wrong<TAB>right per line
 - `dict add` refuses an empty right form. An entry that deletes a word (empty right form) is made by editing the file by hand.
 - The daemon reads the file again at the start of the next session after its modification time or size changed; no restart is needed. A file over 1 MiB is not reloaded. `koeinput transcribe` reads it at start.
 
+## Terms
+
+The term list (`crates/core/src/terms.rs`) writes technical terms correctly when the recognizer spells out how they sound. It runs right after the dictionary and before the filler and punctuation rules, on partial and final text alike. It does not change text that the dictionary wrote.
+
+```sh
+koeinput term add "git worktree" "ギット ワークツリー"
+koeinput term add Rust ラスト --context クレート,cargo
+koeinput term disable Slack
+koeinput term remove Rust
+koeinput term list --all
+```
+
+### Files
+
+- `data/terms.tsv` is the built-in list. It is found like `models.toml`: in `KOEINPUT_DATA_DIR`, or in `/usr/share/koeinput/`. If it is missing, the daemon logs a warning and works without it. `builtin_terms = false` in the config turns it off.
+- `~/.config/koeinput/terms.tsv` holds the user's terms. The daemon reloads both files like the dictionary.
+- A line is `term<TAB>readings<TAB>context`. Readings and context words are separated by commas, and the context column is optional.
+- `@name<TAB>words` defines a group for the context column. A group of the same name in the user's file adds to the built-in one, also when the built-in terms are off. `@compound` and `@number` have a special meaning, described below.
+- The user's lines for a term replace all built-in lines for the same term. A line with nothing after the tab turns the term off. When two terms share a reading, the user's term wins, then the first one in the file.
+
+### Matching
+
+- Both sides are folded before they are compared: hiragana to katakana, half width and full width, case, and spellings of one sound (ヴ and ブ, ティ and チ, small vowels, エイ and エー). Spaces, middle dots and long vowel marks are ignored.
+- A reading of three sounds or fewer must also agree in vowel length, because ビル and ビール differ in nothing else. Only a trailing ー after three or more kana is optional.
+- The longest match wins. The text is scanned once, and replaced text is not matched again.
+- The written form is a reading too, which corrects capitals. When a reading has as many words as the term, every mix matches: `ギット ワークツリー` also covers `Gitワークツリー`.
+- In Latin text, a match must be a whole word that is not part of a path, an address or an option. `github.com`, `~/.github` and `api_key` stay.
+- In a katakana run, whatever is left on both sides of the match must be made of known words: other terms, context words and the words of `@compound`. ドッカーコンテナ becomes `Dockerコンテナ`; ブラスト and スラックス stay.
+- Hiragana matches only a whole word of at least four kana with the same vowel length, and never a term with a context.
+- A term with a context needs one of the context words elsewhere in the same text. A term without a context counts in any of its readings, so `Docker` as a context word covers ドッカー. A context word that holds the reading itself, such as ルート権限 for ルート, counts only where it stands. A number right after the reading, as in ラスト1回, blocks the match. `@number` asks for a number right before the reading, which the units use.
+- "The same text" is one chunk of the final text, or the partial text so far. A context word in another chunk does not count.
+
+### Adding built-in terms
+
+- Add a term only when its normal spelling in Japanese technical text is not katakana. サーバー and コンテナ stay out of the list.
+- Give a context to every reading that is also an ordinary word, a name or a product outside IT. A wrong replacement is worse than a missed one, so choose context words that rarely appear with the ordinary meaning.
+- A term that is its own reading (`git<TAB>git`) keeps a spelling as it is. Use it for a command whose name differs from the product only in capitals, or for an ordinary phrase that a context would change.
+- The tests in `terms.rs` check that every reading gives its term in each of its contexts and not without one, and that a table of ordinary sentences and words does not change. Add a sentence to the table when you find a wrong replacement.
+
+`cargo test --release -p koeinput-core matching_time -- --ignored --nocapture` in `scripts/dev` prints the matching time. With the built-in list, a text of 332 characters takes about 0.05 ms, and building the matcher after a change takes about 6 ms.
+
 ## Disk use
 
 Each test binary links sherpa-onnx statically, so it is large (about 50 MB) even without debug info.
@@ -228,7 +269,7 @@ Once, in any app: log out and in again, wait about 10 seconds, then dictate. The
 
 Every format has the same two packages:
 
-- `koeinput`: the daemon, the `koeinput` command, the systemd user unit, the D-Bus service file, the model catalog and the man page;
+- `koeinput`: the daemon, the `koeinput` command, the systemd user unit, the D-Bus service file, the model catalog, the built-in term list and the man page;
 - `fcitx5-koeinput`: the addon.
 
 They are built for amd64 only. Everything runs in podman containers. Each format has a build script and a test script:
@@ -547,7 +588,7 @@ systemctl --user stop koeinput
 sudo apt remove fcitx5-koeinput koeinput
 ```
 
-If you install an older build by hand, first remove `final_model` and `final_full_max_ms` from `~/.config/koeinput/config.toml`, because older builds refuse unknown settings.
+If you install an older build by hand, first remove `final_model`, `final_full_max_ms` and `builtin_terms` from `~/.config/koeinput/config.toml`, because older builds refuse unknown settings.
 
 Then restart fcitx5 as in step 4. Keys still type while fcitx5 is down, so a broken addon never locks you out of a terminal.
 

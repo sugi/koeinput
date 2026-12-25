@@ -59,6 +59,7 @@ check_files_extra() { :; }
 
 KOEINPUT_FILES="/usr/bin/koeinput $DAEMON /usr/lib/systemd/user/koeinput.service
   /usr/share/dbus-1/services/org.nemui.KoeInput.service /usr/share/koeinput/models.toml
+  /usr/share/koeinput/terms.tsv
   /usr/share/man/man1/koeinput.1.gz $COPYRIGHT $KOEINPUT_DOC_FILES"
 ADDON_FILES="$ADDON_DIR/libkoeinput.so /usr/share/fcitx5/addon/koeinput.conf
   /usr/share/locale/ja/LC_MESSAGES/fcitx5-koeinput.mo $ADDON_DOC_FILES"

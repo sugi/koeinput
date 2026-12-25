@@ -19,7 +19,7 @@ arm64 is not supported yet.
 
 KoeInput has two packages:
 
-- `koeinput`: the daemon, the `koeinput` command, the systemd user unit, the D-Bus service file and the model catalog.
+- `koeinput`: the daemon, the `koeinput` command, the systemd user unit, the D-Bus service file, the model catalog and a list of technical terms.
 - `fcitx5-koeinput`: the fcitx5 addon. It needs `koeinput` of the same version.
 
 Packages are built for Debian 13 (trixie), Debian testing (forky) and unstable (sid), Ubuntu 24.04, Ubuntu 26.04, Fedora 44 and Arch Linux.
@@ -110,6 +110,25 @@ koeinput dict list
 ```
 
 The entries are in `~/.config/koeinput/dictionary.tsv`.
+
+### Technical terms
+
+Recognizers often write a technical term in katakana or with the wrong capitals. KoeInput comes with a list of about 700 terms and writes them as they should be: カーゴテスト becomes `cargo test`, and `github` becomes `GitHub`.
+
+A term is matched by how it sounds, so one entry covers the spelling variants. Add your own terms with a reading in kana:
+
+```sh
+koeinput term add "cargo test" "カーゴ テスト"
+koeinput term add Rust ラスト --context クレート,cargo   # only when one of these words is in the same text
+koeinput term disable Slack     # turn a built-in term off
+koeinput term remove Rust       # remove your own entry
+koeinput term list              # your entries; --all adds the built-in terms
+```
+
+- Give a context when the reading is also an ordinary word. ラスト alone stays as it is.
+- Your entry for a term replaces the built-in one. The dictionary above runs first, and terms do not change what it wrote.
+- Your entries are in `~/.config/koeinput/terms.tsv`, and the daemon uses changes at the start of the next session.
+- `builtin_terms = false` in `~/.config/koeinput/config.toml` turns the built-in list off after `systemctl --user restart koeinput`.
 
 ### Models
 

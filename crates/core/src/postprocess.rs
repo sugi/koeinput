@@ -1,5 +1,7 @@
+use crate::terms::{TermList, Terms, load_terms};
 use regex::Regex;
-use std::path::Path;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 static ARTEFACT: LazyLock<Regex> =
@@ -25,38 +27,71 @@ const FILLERS: [&str; 8] = [
     "んー",
 ];
 
+#[derive(Default)]
 pub struct PostProcessor {
     dict: Vec<(String, String)>,
+    terms: Terms,
 }
 
 impl PostProcessor {
     pub fn new(mut dict: Vec<(String, String)>) -> Self {
         dict.retain(|(k, _)| !k.is_empty());
         dict.sort_by_key(|(k, _)| std::cmp::Reverse(k.len()));
-        Self { dict }
+        Self {
+            dict,
+            terms: Terms::default(),
+        }
+    }
+
+    pub fn with_terms(self, terms: Terms) -> Self {
+        Self { terms, ..self }
     }
 
     pub fn empty() -> Self {
-        Self { dict: Vec::new() }
+        Self::default()
+    }
+
+    /// Logs what it skips. Only an unreadable dictionary is an error; term lists that cannot be
+    /// read are left out.
+    pub fn load(files: &RuleFiles) -> std::io::Result<Self> {
+        let (dict, warnings) = read_dictionary(&files.dictionary)?;
+        log_warnings(&warnings);
+        let list = |path: &Path, load: Loader<TermList>| {
+            let (list, warnings) = load(path).unwrap_or_else(|e| {
+                (
+                    TermList::default(),
+                    vec![format!("{}: {e}; not using its terms", path.display())],
+                )
+            });
+            log_warnings(&warnings);
+            list
+        };
+        let user = list(&files.terms, read_terms);
+        let builtin = list(&files.builtin_terms, files.builtin_loader());
+        Ok(Self::new(dict).with_terms(Terms::new(&user, &builtin)))
     }
 
     pub fn apply(&self, text: &str) -> String {
         let t = ARTEFACT.replace_all(text, "");
-        let t = self.replace_dictionary(&t);
+        let (t, replaced) = self.replace_dictionary(&t);
+        let t = self.terms.apply(&t, &replaced);
         let t = remove_fillers(&t);
         let t = full_width_marks(&t);
         close_polite_endings(&remove_japanese_spaces(&t))
     }
 
-    fn replace_dictionary(&self, text: &str) -> String {
+    /// The new text and the byte ranges in it that the dictionary wrote.
+    fn replace_dictionary(&self, text: &str) -> (String, Vec<Range<usize>>) {
+        let mut replaced = Vec::new();
         if self.dict.is_empty() {
-            return text.to_string();
+            return (text.to_string(), replaced);
         }
         let mut out = String::with_capacity(text.len());
         let mut rest = text;
         'outer: while !rest.is_empty() {
             for (k, v) in &self.dict {
                 if rest.starts_with(k.as_str()) {
+                    replaced.push(out.len()..out.len() + v.len());
                     out.push_str(v);
                     rest = &rest[k.len()..];
                     continue 'outer;
@@ -66,7 +101,7 @@ impl PostProcessor {
             out.push(c);
             rest = &rest[c.len_utf8()..];
         }
-        out
+        (out, replaced)
     }
 }
 
@@ -91,13 +126,13 @@ fn remove_fillers(text: &str) -> String {
     out
 }
 
-fn is_japanese(c: char) -> bool {
+pub(crate) fn is_japanese(c: char) -> bool {
     matches!(c as u32,
         0x3000..=0x303F | 0x3040..=0x309F | 0x30A0..=0x30FF | 0x3400..=0x4DBF
         | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0xFF00..=0xFFEF)
 }
 
-fn is_space(c: char) -> bool {
+pub(crate) fn is_space(c: char) -> bool {
     c == ' ' || c == '\u{3000}'
 }
 
@@ -195,31 +230,25 @@ pub struct DictionaryLoad {
     pub warnings: Vec<String>,
 }
 
+/// The lines of a rule file that hold an entry, numbered from 1, without BOM and line ending.
+pub(crate) fn entry_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    text.strip_prefix('\u{feff}')
+        .unwrap_or(text)
+        .lines()
+        .enumerate()
+        .map(|(i, line)| (i + 1, line.trim_end_matches('\r')))
+        .filter(|(_, line)| !line.trim().is_empty() && !line.starts_with('#'))
+}
+
 pub fn load_dictionary(path: &Path) -> std::io::Result<DictionaryLoad> {
-    let text = match std::fs::read_to_string(path) {
-        Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(DictionaryLoad {
-                pairs: Vec::new(),
-                warnings: Vec::new(),
-            });
-        }
-        Err(e) => return Err(e),
-    };
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     let mut pairs = Vec::new();
     let mut warnings = Vec::new();
-    for (i, raw) in text.lines().enumerate() {
-        let line = raw.trim_end_matches('\r');
-        if line.trim().is_empty() || line.starts_with('#') {
-            continue;
-        }
+    for (number, line) in entry_lines(&read_or_empty(path)?) {
         match line.split_once('\t') {
             Some((k, v)) if !k.is_empty() => pairs.push((k.to_string(), v.to_string())),
             _ => warnings.push(format!(
-                "{}: line {}: expected \"wrong<TAB>right\"",
-                path.display(),
-                i + 1
+                "{}: line {number}: expected \"wrong<TAB>right\"",
+                path.display()
             )),
         }
     }
@@ -240,7 +269,7 @@ pub enum DictionaryError {
     Io(#[from] std::io::Error),
 }
 
-fn check_form(label: &str, form: &str) -> Result<(), DictionaryError> {
+pub(crate) fn check_form(label: &str, form: &str) -> Result<(), DictionaryError> {
     if form.is_empty() {
         return Err(DictionaryError::Invalid(format!("{label} is empty")));
     }
@@ -252,7 +281,7 @@ fn check_form(label: &str, form: &str) -> Result<(), DictionaryError> {
     Ok(())
 }
 
-fn read_or_empty(path: &Path) -> std::io::Result<String> {
+pub(crate) fn read_or_empty(path: &Path) -> std::io::Result<String> {
     match std::fs::read_to_string(path) {
         Ok(t) => Ok(t),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
@@ -286,8 +315,6 @@ fn line_ending(line: &str) -> &str {
     }
 }
 
-/// Sets `wrong` to `right`, replacing the first entry for `wrong` in place and appending otherwise.
-/// Comments, blank lines, order, the BOM and the line endings stay as they are.
 pub fn add_entry(path: &Path, wrong: &str, right: &str) -> Result<AddOutcome, DictionaryError> {
     check_form("the wrong form", wrong)?;
     check_form("the right form", right)?;
@@ -296,12 +323,18 @@ pub fn add_entry(path: &Path, wrong: &str, right: &str) -> Result<AddOutcome, Di
             "the wrong form starts with #, which marks a comment".into(),
         ));
     }
+    set_entry(path, wrong, right)
+}
+
+/// Sets the rest of the line that starts with `key`, replacing the first such line in place and
+/// appending otherwise. Comments, blank lines, order, the BOM and the line endings stay as they are.
+pub(crate) fn set_entry(path: &Path, key: &str, rest: &str) -> Result<AddOutcome, DictionaryError> {
     let text = read_or_empty(path)?;
     let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
-    let mut out = String::with_capacity(text.len() + wrong.len() + right.len() + 2);
+    let mut out = String::with_capacity(text.len() + key.len() + rest.len() + 2);
     let mut replaced = false;
     for (i, line) in text.split_inclusive('\n').enumerate() {
-        if entry_key(line, i == 0) == Some(wrong) {
+        if entry_key(line, i == 0) == Some(key) {
             if replaced {
                 continue;
             }
@@ -309,7 +342,7 @@ pub fn add_entry(path: &Path, wrong: &str, right: &str) -> Result<AddOutcome, Di
             if i == 0 && line.starts_with('\u{feff}') {
                 out.push('\u{feff}');
             }
-            out.push_str(&format!("{wrong}\t{right}"));
+            out.push_str(&format!("{key}\t{rest}"));
             out.push_str(if line_ending(line).is_empty() {
                 eol
             } else {
@@ -323,7 +356,7 @@ pub fn add_entry(path: &Path, wrong: &str, right: &str) -> Result<AddOutcome, Di
         if !out.is_empty() && !out.ends_with('\n') {
             out.push_str(eol);
         }
-        out.push_str(&format!("{wrong}\t{right}{eol}"));
+        out.push_str(&format!("{key}\t{rest}{eol}"));
     }
     crate::config::write_atomic(path, &out)?;
     Ok(if replaced {
@@ -364,20 +397,72 @@ fn stamp(path: &Path) -> Stamp {
 /// The reload runs under the daemon's lock at Start, so a file beyond this size is not read there.
 const MAX_RELOAD_BYTES: u64 = 1 << 20;
 
-/// Notices changes to the dictionary file by its modification time and length.
-pub struct DictionaryWatch {
-    path: std::path::PathBuf,
+/// The content of a rule file and the warnings about its lines.
+type Loaded<T> = std::io::Result<(T, Vec<String>)>;
+type Loader<T> = fn(&Path) -> Loaded<T>;
+
+fn read_dictionary(path: &Path) -> Loaded<Vec<(String, String)>> {
+    load_dictionary(path).map(|d| (d.pairs, d.warnings))
+}
+
+fn read_terms(path: &Path) -> Loaded<TermList> {
+    load_terms(path).map(|t| (t.list, t.warnings))
+}
+
+fn read_builtin_terms(path: &Path) -> Loaded<TermList> {
+    std::fs::metadata(path)?;
+    read_terms(path)
+}
+
+/// The groups of the built-in list are kept, since the user's terms may refer to them.
+fn read_builtin_groups(path: &Path) -> Loaded<TermList> {
+    read_terms(path).map(|(list, warnings)| (list.without_terms(), warnings))
+}
+
+fn log_warnings(warnings: &[String]) {
+    for w in warnings {
+        tracing::warn!("{w}");
+    }
+}
+
+/// The files that a [`PostProcessor`] is made from.
+#[derive(Debug, Clone)]
+pub struct RuleFiles {
+    pub dictionary: PathBuf,
+    pub terms: PathBuf,
+    pub builtin_terms: PathBuf,
+    pub use_builtin_terms: bool,
+}
+
+impl RuleFiles {
+    fn builtin_loader(&self) -> Loader<TermList> {
+        if self.use_builtin_terms {
+            read_builtin_terms
+        } else {
+            read_builtin_groups
+        }
+    }
+}
+
+/// One rule file with its last good content.
+struct Watched<T> {
+    path: PathBuf,
+    load: Loader<T>,
+    value: T,
     seen: Stamp,
     /// The stamp of an oversized file already warned about.
     rejected: Stamp,
 }
 
-impl DictionaryWatch {
-    /// Call before the first load, so a change during that load is not missed.
-    pub fn new(path: std::path::PathBuf) -> Self {
+impl<T: Default> Watched<T> {
+    fn new(path: PathBuf, load: Loader<T>) -> Self {
+        // Stamped before the load, so a change during it is not missed.
         let seen = stamp(&path);
+        let value = load(&path).map(|(value, _)| value).unwrap_or_default();
         Self {
             path,
+            load,
+            value,
             seen,
             rejected: None,
         }
@@ -390,42 +475,70 @@ impl DictionaryWatch {
         }
         self.rejected = now;
         tracing::warn!(
-            "{} is larger than 1 MiB; keeping the previous dictionary",
+            "{} is larger than 1 MiB; keeping its previous entries",
             self.path.display()
         );
         true
     }
 
-    /// A new post-processor when the file differs from the last one seen; a missing file gives an empty one.
-    /// A file that cannot be read keeps the old dictionary and is tried again next time.
-    pub fn reload(&mut self) -> Option<PostProcessor> {
+    /// Reads the file if it differs from the last one seen; returns whether there is a new value.
+    /// A file that cannot be read keeps the old value and is tried again next time.
+    fn refresh(&mut self) -> bool {
         let now = stamp(&self.path);
         if now == self.seen {
-            return None;
+            return false;
         }
         if let Some((_, len)) = now
             && len > MAX_RELOAD_BYTES
         {
             self.warn_oversized(now);
-            return None;
+            return false;
         }
-        match load_dictionary(&self.path) {
-            Ok(d) => {
-                for w in &d.warnings {
-                    tracing::warn!("{w}");
-                }
+        match (self.load)(&self.path) {
+            Ok((value, warnings)) => {
+                log_warnings(&warnings);
+                self.value = value;
                 self.seen = now;
-                tracing::info!(entries = d.pairs.len(), "dictionary reloaded");
-                Some(PostProcessor::new(d.pairs))
+                tracing::info!("{} reloaded", self.path.display());
+                true
             }
             Err(e) => {
-                tracing::warn!(
-                    "{}: {e}; keeping the previous dictionary",
-                    self.path.display()
-                );
-                None
+                tracing::warn!("{}: {e}; keeping its previous entries", self.path.display());
+                false
             }
         }
+    }
+}
+
+/// Notices changes to the dictionary and the term lists by modification time and length.
+pub struct DictionaryWatch {
+    dictionary: Watched<Vec<(String, String)>>,
+    terms: Watched<TermList>,
+    builtin_terms: Watched<TermList>,
+}
+
+impl DictionaryWatch {
+    /// Call before the first load, so a change during that load is not missed.
+    pub fn new(files: RuleFiles) -> Self {
+        let builtin = files.builtin_loader();
+        Self {
+            dictionary: Watched::new(files.dictionary, read_dictionary),
+            terms: Watched::new(files.terms, read_terms),
+            builtin_terms: Watched::new(files.builtin_terms, builtin),
+        }
+    }
+
+    /// A new post-processor when one of the files changed; a missing file counts as empty.
+    pub fn reload(&mut self) -> Option<PostProcessor> {
+        let changed = [
+            self.dictionary.refresh(),
+            self.terms.refresh(),
+            self.builtin_terms.refresh(),
+        ];
+        changed.contains(&true).then(|| {
+            PostProcessor::new(self.dictionary.value.clone())
+                .with_terms(Terms::new(&self.terms.value, &self.builtin_terms.value))
+        })
     }
 }
 
@@ -624,6 +737,15 @@ mod tests {
         );
     }
 
+    fn watch(dictionary: &Path) -> DictionaryWatch {
+        DictionaryWatch::new(RuleFiles {
+            dictionary: dictionary.into(),
+            terms: dictionary.with_file_name("terms.tsv"),
+            builtin_terms: dictionary.with_file_name("builtin.tsv"),
+            use_builtin_terms: true,
+        })
+    }
+
     fn dict_file(content: &str) -> (tempfile::TempDir, std::path::PathBuf) {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("dictionary.tsv");
@@ -713,7 +835,7 @@ mod tests {
     #[test]
     fn watch_reloads_only_when_the_file_changed() {
         let (_d, p) = dict_file("a\tb\n");
-        let mut w = DictionaryWatch::new(p.clone());
+        let mut w = watch(&p);
         assert!(w.reload().is_none());
         std::fs::write(&p, "a\tbb\n").unwrap();
         let pp = w.reload().expect("changed length");
@@ -727,9 +849,64 @@ mod tests {
     }
 
     #[test]
+    fn watch_reloads_the_term_lists_too() {
+        let (_d, p) = dict_file("あ\tい\n");
+        let terms = p.with_file_name("terms.tsv");
+        let builtin = p.with_file_name("builtin.tsv");
+        let mut w = watch(&p);
+        std::fs::write(&terms, "GitHub\tギットハブ\n").unwrap();
+        let pp = w.reload().expect("terms created");
+        assert_eq!(pp.apply("あギットハブ"), "いGitHub");
+        std::fs::write(&builtin, "GitHub\tギッハブ\nAPI\tエーピーアイ\n").unwrap();
+        let pp = w.reload().expect("built-in terms created");
+        assert_eq!(
+            pp.apply("ギットハブとギッハブとエーピーアイ"),
+            "GitHubとギッハブとAPI"
+        );
+        assert!(w.reload().is_none());
+
+        std::fs::write(&terms, "#".repeat((MAX_RELOAD_BYTES as usize) + 1)).unwrap();
+        assert!(w.reload().is_none());
+        std::fs::write(&p, "あ\tうう\n").unwrap();
+        let pp = w
+            .reload()
+            .expect("the dictionary changed next to an oversized term list");
+        assert_eq!(pp.apply("あギットハブ"), "ううGitHub");
+    }
+
+    #[test]
+    fn load_works_without_any_file_and_without_the_built_in_terms() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut files = RuleFiles {
+            dictionary: dir.path().join("dictionary.tsv"),
+            terms: dir.path().join("terms.tsv"),
+            builtin_terms: dir.path().join("builtin.tsv"),
+            use_builtin_terms: true,
+        };
+        let apply = |files: &RuleFiles, text: &str| PostProcessor::load(files).unwrap().apply(text);
+        assert_eq!(apply(&files, "ギット"), "ギット");
+        std::fs::write(
+            &files.builtin_terms,
+            "@git\tコミット\nGit\tギット\nRust\tラスト\n",
+        )
+        .unwrap();
+        assert_eq!(apply(&files, "ギット"), "Git");
+        std::fs::write(&files.terms, "Gitea\tギッティ\t@git\n").unwrap();
+        files.use_builtin_terms = false;
+        assert_eq!(
+            apply(&files, "ギットとギッティにコミット"),
+            "ギットとGiteaにコミット"
+        );
+        std::fs::write(&files.terms, b"\xff\xfe").unwrap();
+        assert_eq!(apply(&files, "ギット"), "ギット");
+        std::fs::write(&files.dictionary, b"\xff\xfe").unwrap();
+        assert!(PostProcessor::load(&files).is_err());
+    }
+
+    #[test]
     fn watch_skips_a_file_over_one_mib_and_checks_again_after_the_next_change() {
         let (_d, p) = dict_file("a\tb\n");
-        let mut w = DictionaryWatch::new(p.clone());
+        let mut w = watch(&p);
         let mut big = String::from("a\tbig\n");
         big.push_str(&"#".repeat((MAX_RELOAD_BYTES as usize) + 1));
         std::fs::write(&p, &big).unwrap();
@@ -742,15 +919,15 @@ mod tests {
     #[test]
     fn watch_warns_about_a_large_file_once_per_stamp() {
         let (_d, p) = dict_file("a\tb\n");
-        let mut w = DictionaryWatch::new(p.clone());
+        let mut w = watch(&p);
         let mut big = String::from("a\tbig\n");
         big.push_str(&"#".repeat((MAX_RELOAD_BYTES as usize) + 1));
         std::fs::write(&p, &big).unwrap();
         let now = stamp(&p);
-        assert!(w.warn_oversized(now));
-        assert!(!w.warn_oversized(now));
+        assert!(w.dictionary.warn_oversized(now));
+        assert!(!w.dictionary.warn_oversized(now));
         big.push('#');
         std::fs::write(&p, &big).unwrap();
-        assert!(w.warn_oversized(stamp(&p)));
+        assert!(w.dictionary.warn_oversized(stamp(&p)));
     }
 }

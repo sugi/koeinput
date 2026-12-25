@@ -125,6 +125,7 @@ package_koeinput() {
     return 1
   fi
   install -Dm644 data/models.toml "$pkgdir/usr/share/koeinput/models.toml"
+  install -Dm644 data/terms.tsv "$pkgdir/usr/share/koeinput/terms.tsv"
   install -Dm644 "$srcdir/koeinput.1" "$pkgdir/usr/share/man/man1/koeinput.1"
   install -Dm644 README.md README.ja.md docs/models.md -t "$pkgdir/usr/share/doc/$pkgname/"
 

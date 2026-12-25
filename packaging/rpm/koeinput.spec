@@ -163,6 +163,7 @@ install -D -m 0755 target/release/koeinput-daemon %{buildroot}%{_libexecdir}/koe
 install -D -m 0644 data/koeinput.service %{buildroot}%{_userunitdir}/koeinput.service
 install -D -m 0644 data/org.nemui.KoeInput.service %{buildroot}%{_datadir}/dbus-1/services/org.nemui.KoeInput.service
 install -D -m 0644 data/models.toml %{buildroot}%{_datadir}/koeinput/models.toml
+install -D -m 0644 data/terms.tsv %{buildroot}%{_datadir}/koeinput/terms.tsv
 install -D -m 0644 koeinput.1 %{buildroot}%{_mandir}/man1/koeinput.1
 %find_lang fcitx5-koeinput
 
@@ -184,6 +185,7 @@ cargo test %{cargo_flags}
 %{_datadir}/dbus-1/services/org.nemui.KoeInput.service
 %dir %{_datadir}/koeinput
 %{_datadir}/koeinput/models.toml
+%{_datadir}/koeinput/terms.tsv
 %{_mandir}/man1/koeinput.1*
 
 %files -n fcitx5-koeinput -f fcitx5-koeinput.lang

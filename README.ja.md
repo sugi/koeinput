@@ -19,7 +19,7 @@ arm64 には対応していません。
 
 パッケージは 2 つあります。
 
-- `koeinput`: デーモン、`koeinput` コマンド、systemd ユーザーユニット、D-Bus サービスファイル、モデルカタログ。
+- `koeinput`: デーモン、`koeinput` コマンド、systemd ユーザーユニット、D-Bus サービスファイル、モデルカタログ、IT 用語のリスト。
 - `fcitx5-koeinput`: fcitx5 アドオン。同じバージョンの `koeinput` が必要です。
 
 Debian 13 (trixie)、Debian testing (forky) と unstable (sid)、Ubuntu 24.04、Ubuntu 26.04、Fedora 44、Arch Linux 向けにビルドします。
@@ -110,6 +110,25 @@ koeinput dict list
 ```
 
 内容は `~/.config/koeinput/dictionary.tsv` に保存されます。
+
+### IT 用語
+
+IT 用語は、カタカナや、大文字と小文字が違う形で認識されがちです。KoeInput には約 700 語の用語リストが付いていて、正しい表記に直します。たとえば「カーゴテスト」は `cargo test`、`github` は `GitHub` になります。
+
+用語は読みで照合するので、表記の揺れを 1 つずつ登録する必要はありません。用語の追加には、読みをかなで指定します。
+
+```sh
+koeinput term add "cargo test" "カーゴ テスト"
+koeinput term add Rust ラスト --context クレート,cargo   # どれかの語が同じ文章にあるときだけ直す
+koeinput term disable Slack     # 付属の用語を無効にする
+koeinput term remove Rust       # 自分で追加した用語を削除する
+koeinput term list              # 自分の用語の一覧。--all で付属の用語も表示
+```
+
+- 読みが普通の言葉でもある用語には、`--context` を付けてください。「ラスト」だけの文章は変わりません。
+- 自分で追加した用語は、同じ用語の付属の設定より優先されます。上の「辞書」が先に働き、辞書で直した部分を用語リストが変えることはありません。
+- 内容は `~/.config/koeinput/terms.tsv` に保存され、変更は次の録音から反映されます。
+- 付属のリストを使わない場合は、`~/.config/koeinput/config.toml` に `builtin_terms = false` を書き、`systemctl --user restart koeinput` を実行します。
 
 ### モデル
 

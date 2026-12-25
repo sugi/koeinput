@@ -7,6 +7,7 @@ pub mod models;
 pub mod postprocess;
 pub mod recognizer;
 pub mod session;
+pub mod terms;
 #[cfg(any(test, feature = "test-hooks"))]
 pub mod testing;
 pub mod vad;
