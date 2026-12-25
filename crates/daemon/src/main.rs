@@ -2,9 +2,7 @@ mod service;
 
 use anyhow::Context;
 use futures_util::StreamExt;
-use koeinput_core::build::{
-    BuildError, dictionary_path, load_final, load_main, main_model_installed,
-};
+use koeinput_core::build::{BuildError, load_final, load_main, main_model_installed, rule_files};
 use koeinput_core::config::{Config, Paths, load};
 use koeinput_core::engine::Engine;
 use koeinput_core::models::DEFAULT_MODEL_ID;
@@ -30,7 +28,7 @@ async fn main() -> anyhow::Result<()> {
     let test_fake =
         cfg!(feature = "test-hooks") && std::env::var("KOEINPUT_TEST_FAKE").as_deref() == Ok("1");
     // Stamped before the load, so a change while the model loads is picked up at the first Start.
-    let dictionary = DictionaryWatch::new(dictionary_path(&paths, &cfg));
+    let dictionary = DictionaryWatch::new(rule_files(&paths, &cfg));
     let shared = Arc::new(Mutex::new(Shared {
         readiness: Readiness::Loading,
         current: None,

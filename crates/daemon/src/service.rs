@@ -124,7 +124,7 @@ impl Recognizer1 {
                     return Err(KoeError::NoModel(hint.clone()));
                 }
             };
-            // One metadata call per session; the small TSV is read under the lock only after a change.
+            // One metadata call per file and session; the small TSVs are read under the lock only after a change.
             if let Some(post) = s.dictionary.reload() {
                 engine = Arc::new(Engine {
                     post: Arc::new(post),

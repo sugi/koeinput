@@ -17,6 +17,8 @@ pub struct Config {
     /// Catalog id of the model that decodes the final text; empty in the file means none.
     pub final_model: Option<String>,
     pub dictionary: Option<PathBuf>,
+    /// Whether to use the term list that comes with KoeInput.
+    pub builtin_terms: bool,
 }
 
 impl Default for Config {
@@ -33,6 +35,7 @@ impl Default for Config {
             final_split_silence_ms: 1000,
             final_model: None,
             dictionary: None,
+            builtin_terms: true,
         }
     }
 }
@@ -162,8 +165,10 @@ pub fn write_atomic(path: &Path, contents: &str) -> std::io::Result<()> {
 pub struct Paths {
     pub config_file: PathBuf,
     pub dictionary_file: PathBuf,
+    pub terms_file: PathBuf,
     pub models_dir: PathBuf,
     pub catalog_file: PathBuf,
+    pub builtin_terms_file: PathBuf,
 }
 
 impl Paths {
@@ -180,15 +185,17 @@ impl Paths {
         let data_home = get("XDG_DATA_HOME")
             .map(PathBuf::from)
             .unwrap_or(home.join(".local/share"));
-        let catalog_dir = get("KOEINPUT_DATA_DIR")
+        let data_dir = get("KOEINPUT_DATA_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("/usr/share/koeinput"));
         let config_dir = config_home.join("koeinput");
         Self {
             config_file: config_dir.join("config.toml"),
             dictionary_file: config_dir.join("dictionary.tsv"),
+            terms_file: config_dir.join("terms.tsv"),
             models_dir: data_home.join("koeinput/models"),
-            catalog_file: catalog_dir.join("models.toml"),
+            catalog_file: data_dir.join("models.toml"),
+            builtin_terms_file: data_dir.join("terms.tsv"),
         }
     }
 }
@@ -301,6 +308,8 @@ mod tests {
             p.dictionary_file,
             PathBuf::from("/cfg/koeinput/dictionary.tsv")
         );
+        assert_eq!(p.terms_file, PathBuf::from("/cfg/koeinput/terms.tsv"));
+        assert_eq!(p.builtin_terms_file, PathBuf::from("/repo/data/terms.tsv"));
         assert_eq!(
             p.models_dir,
             PathBuf::from("/h/.local/share/koeinput/models")
@@ -315,6 +324,19 @@ mod tests {
             p.catalog_file,
             PathBuf::from("/usr/share/koeinput/models.toml")
         );
+        assert_eq!(
+            p.builtin_terms_file,
+            PathBuf::from("/usr/share/koeinput/terms.tsv")
+        );
+    }
+
+    #[test]
+    fn builtin_terms_are_on_unless_turned_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("c.toml");
+        assert!(load(&p).unwrap().builtin_terms);
+        std::fs::write(&p, "builtin_terms = false\n").unwrap();
+        assert!(!load(&p).unwrap().builtin_terms);
     }
 
     #[test]

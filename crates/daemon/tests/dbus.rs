@@ -622,6 +622,20 @@ async fn dictionary_reload_between_sessions() {
     assert!(is_fake_seconds(&text), "{text}");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn term_reload_between_sessions() {
+    let (d, conn) = start_daemon(&[]).await;
+    let p = Recognizer1Proxy::new(&conn).await.unwrap();
+    wait_ready(&p).await;
+    let (_, text) = dictate(&p).await;
+    assert!(is_fake_seconds(&text), "{text}");
+    let terms = d.dir.join("config/koeinput/terms.tsv");
+    std::fs::create_dir_all(terms.parent().unwrap()).unwrap();
+    std::fs::write(&terms, "seconds\t0,1,2,3,4,5\n").unwrap();
+    let (_, text) = dictate(&p).await;
+    assert_eq!(text, "seconds。");
+}
+
 fn log_count(d: &Daemon, needle: &str) -> usize {
     std::fs::read_to_string(d.dir.join("stderr.log"))
         .unwrap_or_default()
