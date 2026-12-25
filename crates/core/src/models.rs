@@ -17,14 +17,18 @@ const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, thiserror::Error)]
 pub enum ModelError {
-    #[error("{0}")]
+    #[error(transparent)]
     Io(#[from] std::io::Error),
     #[error("invalid catalog: {0}")]
     Parse(String),
     #[error("download failed: {0}")]
     Download(String),
-    #[error("checksum mismatch: expected {expected}, got {actual}")]
-    Checksum { expected: String, actual: String },
+    #[error("checksum mismatch for {file}: expected {expected}, got {actual}")]
+    Checksum {
+        file: String,
+        expected: String,
+        actual: String,
+    },
     #[error("unsafe archive entry: {0}")]
     UnsafeArchive(String),
     #[error("model file missing after install: {0}")]
@@ -34,41 +38,146 @@ pub enum ModelError {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct Download {
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
+}
+
+/// A download that is stored unchanged at `path` inside the model directory.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ModelFile {
+    pub path: String,
+    #[serde(flatten)]
+    pub download: Download,
+}
+
+#[derive(Debug, Clone)]
+pub enum Package {
+    TarBz2 {
+        download: Download,
+        root: Option<String>,
+    },
+    Files {
+        first: ModelFile,
+        rest: Vec<ModelFile>,
+    },
+}
+
+#[derive(Debug, Clone)]
 pub struct ModelEntry {
     pub id: String,
     pub name: String,
     pub kind: String,
-    pub url: String,
-    pub sha256: String,
-    pub size: u64,
     pub license: String,
-    pub format: String,
-    pub archive_root: Option<String>,
-    #[serde(default)]
     pub default: bool,
+    /// Role to path inside the model directory.
     pub files: BTreeMap<String, String>,
+    pub package: Package,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug)]
 pub struct Catalog {
-    #[serde(rename = "model")]
     pub models: Vec<ModelEntry>,
+}
+
+#[derive(Deserialize)]
+struct RawCatalog {
+    #[serde(rename = "model")]
+    models: Vec<RawEntry>,
+}
+
+#[derive(Deserialize)]
+struct RawEntry {
+    id: String,
+    name: String,
+    kind: String,
+    license: String,
+    #[serde(default)]
+    default: bool,
+    files: BTreeMap<String, String>,
+    format: String,
+    url: Option<String>,
+    sha256: Option<String>,
+    size: Option<u64>,
+    archive_root: Option<String>,
+    #[serde(default)]
+    download: Vec<ModelFile>,
+}
+
+impl RawEntry {
+    fn into_entry(self) -> Result<ModelEntry, String> {
+        let single = match (self.url, self.sha256, self.size) {
+            (Some(url), Some(sha256), Some(size)) => Some(Download { url, sha256, size }),
+            (None, None, None) => None,
+            _ => return Err("`url`, `sha256` and `size` must be given together".into()),
+        };
+        let mut listed = self.download.into_iter();
+        let package = match (self.format.as_str(), single, listed.next()) {
+            ("tar.bz2", Some(download), None) => Package::TarBz2 {
+                download,
+                root: self.archive_root,
+            },
+            ("file", Some(download), None) => Package::Files {
+                first: ModelFile {
+                    path: self
+                        .files
+                        .get("model")
+                        .ok_or("`files.model` is missing")?
+                        .clone(),
+                    download,
+                },
+                rest: Vec::new(),
+            },
+            ("files", None, Some(first)) if self.archive_root.is_none() => Package::Files {
+                first,
+                rest: listed.collect(),
+            },
+            (format @ ("file" | "tar.bz2"), ..) => {
+                return Err(format!(
+                    "`format` {format:?} needs `url`, `sha256` and `size`, and no `download`"
+                ));
+            }
+            ("files", ..) => {
+                return Err(
+                    "`format` \"files\" needs `download`, and no `url`, `sha256`, `size` or `archive_root`"
+                        .into(),
+                );
+            }
+            (other, ..) => {
+                return Err(format!(
+                    "`format` must be `file`, `tar.bz2` or `files`, not {other:?}"
+                ));
+            }
+        };
+        Ok(ModelEntry {
+            id: self.id,
+            name: self.name,
+            kind: self.kind,
+            license: self.license,
+            default: self.default,
+            files: self.files,
+            package,
+        })
+    }
 }
 
 impl Catalog {
     pub fn parse(text: &str) -> Result<Self, ModelError> {
-        let catalog: Self = toml::from_str(text).map_err(|e| ModelError::Parse(e.to_string()))?;
-        let mut ids = HashSet::new();
-        for (i, m) in catalog.models.iter().enumerate() {
-            let at = |problem: String| {
-                ModelError::Parse(format!("model {} ({:?}): {problem}", i + 1, m.id))
-            };
-            m.check().map_err(at)?;
-            if !ids.insert(m.id.as_str()) {
+        let raw: RawCatalog = toml::from_str(text).map_err(|e| ModelError::Parse(e.to_string()))?;
+        let mut models: Vec<ModelEntry> = Vec::new();
+        for (i, raw) in raw.models.into_iter().enumerate() {
+            let id = raw.id.clone();
+            let at =
+                |problem: String| ModelError::Parse(format!("model {} ({id:?}): {problem}", i + 1));
+            let entry = raw.into_entry().map_err(at)?;
+            entry.check().map_err(at)?;
+            if models.iter().any(|m| m.id == entry.id) {
                 return Err(at("duplicate `id`".into()));
             }
+            models.push(entry);
         }
-        Ok(catalog)
+        Ok(Self { models })
     }
 
     pub fn load(path: &Path) -> Result<Self, ModelError> {
@@ -98,7 +207,25 @@ impl ModelEntry {
 
     pub fn is_installed(&self, models_dir: &Path) -> bool {
         let d = self.dir(models_dir);
-        d.is_dir() && self.files.values().all(|f| d.join(f).exists())
+        d.is_dir() && self.required_paths().all(|f| d.join(f).exists())
+    }
+
+    pub fn download_size(&self) -> u64 {
+        match &self.package {
+            Package::TarBz2 { download, .. } => download.size,
+            Package::Files { first, rest } => each(first, rest).map(|f| f.download.size).sum(),
+        }
+    }
+
+    fn required_paths(&self) -> impl Iterator<Item = &str> {
+        let downloaded = match &self.package {
+            Package::TarBz2 { .. } => None,
+            Package::Files { first, rest } => Some(each(first, rest).map(|f| f.path.as_str())),
+        };
+        self.files
+            .values()
+            .map(String::as_str)
+            .chain(downloaded.into_iter().flatten())
     }
 
     pub fn validate(&self) -> Result<(), ModelError> {
@@ -110,11 +237,6 @@ impl ModelEntry {
         if !is_single_component(&self.id) {
             return Err("`id` must be a single path component".into());
         }
-        if let Some(root) = &self.archive_root
-            && !is_single_component(root)
-        {
-            return Err("`archive_root` must be a single path component".into());
-        }
         for (role, f) in &self.files {
             if !is_relative_path(f) {
                 return Err(format!(
@@ -122,17 +244,47 @@ impl ModelEntry {
                 ));
             }
         }
-        if !matches!(self.format.as_str(), "file" | "tar.bz2") {
-            return Err(format!(
-                "`format` must be `file` or `tar.bz2`, not {:?}",
-                self.format
-            ));
+        match &self.package {
+            Package::TarBz2 { download, root } => {
+                if let Some(root) = root
+                    && !is_single_component(root)
+                {
+                    return Err("`archive_root` must be a single path component".into());
+                }
+                check_sha256(&download.sha256)
+            }
+            Package::Files { first, rest } => {
+                let mut paths = HashSet::new();
+                for f in each(first, rest) {
+                    let at = |problem: &str| format!("`download` {:?}: {problem}", f.path);
+                    if !is_relative_path(&f.path) {
+                        return Err(at("`path` must be a relative path without `.` or `..`"));
+                    }
+                    if !paths.insert(Path::new(&f.path)) {
+                        return Err(at("duplicate `path`"));
+                    }
+                    check_sha256(&f.download.sha256).map_err(|e| at(&e))?;
+                }
+                for (role, f) in &self.files {
+                    if !paths.iter().any(|p| p.starts_with(f)) {
+                        return Err(format!("`files.{role}`: no `download` provides {f:?}"));
+                    }
+                }
+                Ok(())
+            }
         }
-        if self.sha256.len() != 64 || !self.sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err("`sha256` must be 64 hex digits".into());
-        }
-        Ok(())
     }
+}
+
+fn each<'a>(first: &'a ModelFile, rest: &'a [ModelFile]) -> impl Iterator<Item = &'a ModelFile> {
+    std::iter::once(first).chain(rest)
+}
+
+fn check_sha256(s: &str) -> Result<(), String> {
+    if s.len() != 64 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("`sha256` must be 64 hex digits".into());
+    }
+    Ok(())
 }
 
 fn is_relative_path(s: &str) -> bool {
@@ -147,8 +299,10 @@ fn is_single_component(s: &str) -> bool {
     is_relative_path(s) && !s.contains('/')
 }
 
+#[derive(Clone, Copy)]
 pub enum InstallSource<'a> {
     Url,
+    /// The downloaded file, or the directory that holds the files of a multi-file model.
     File(&'a Path),
 }
 
@@ -202,76 +356,127 @@ fn stage(
     staging: &Path,
     progress: &mut dyn FnMut(u64, u64),
 ) -> Result<(), ModelError> {
-    let actual = match source {
-        InstallSource::File(path) => {
-            let file = File::open(path)
-                .map_err(|e| std::io::Error::new(e.kind(), format!("{}: {e}", path.display())))?;
-            copy_hashed(file, partial, entry.size, ModelError::Io, progress)?
-        }
-        InstallSource::Url => {
-            // No limit on the whole body: large models take minutes to download.
-            // rustls deprecates ring because it has no post-quantum key exchange. That protects
-            // secrecy, and these downloads are public files checked against a pinned SHA-256.
-            #[allow(deprecated)]
-            let provider = rustls::crypto::ring::default_provider();
-            let tls = ureq::tls::TlsConfig::builder()
-                .unversioned_rustls_crypto_provider(Arc::new(provider))
-                .build();
-            let agent = ureq::Agent::new_with_config(
-                ureq::Agent::config_builder()
-                    .tls_config(tls)
-                    .timeout_connect(Some(CONNECT_TIMEOUT))
-                    .timeout_recv_response(Some(RESPONSE_TIMEOUT))
-                    .build(),
-            );
-            let response = agent
-                .get(&entry.url)
-                .call()
-                .map_err(|e| ModelError::Download(e.to_string()))?;
-            let reader = response.into_body().into_reader();
-            let to_download = |e: std::io::Error| ModelError::Download(e.to_string());
-            copy_hashed(reader, partial, entry.size, to_download, progress)?
-        }
-    };
-    if !actual.eq_ignore_ascii_case(&entry.sha256) {
-        return Err(ModelError::Checksum {
-            expected: entry.sha256.clone(),
-            actual,
-        });
+    if let InstallSource::File(path) = source {
+        check_local_source(entry, path)?;
     }
-
     std::fs::create_dir_all(staging)?;
-    match entry.format.as_str() {
-        "file" => {
-            let name = entry.files.get("model").ok_or_else(|| {
-                ModelError::MissingFile(format!("{}: no file role model", entry.id))
-            })?;
-            let target = checked_join(staging, Path::new(name))?;
-            if let Some(parent) = target.parent() {
-                std::fs::create_dir_all(parent)?;
-            }
-            std::fs::rename(partial, target)?;
+    let total = entry.download_size();
+    match &entry.package {
+        Package::TarBz2 { download, root } => {
+            fetch(download, source, partial, &mut |done| progress(done, total))?;
+            extract(root.as_deref(), partial, staging)?;
         }
-        "tar.bz2" => extract(entry, partial, staging)?,
-        other => return Err(ModelError::Parse(format!("unknown format: {other}"))),
+        Package::Files { first, rest } => {
+            let mut before = 0;
+            for f in each(first, rest) {
+                let target = checked_join(staging, Path::new(&f.path))?;
+                if let Some(parent) = target.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                let local = match source {
+                    InstallSource::File(dir) if !rest.is_empty() => Some(dir.join(&f.path)),
+                    _ => None,
+                };
+                let source = local.as_deref().map_or(source, InstallSource::File);
+                fetch(&f.download, source, &target, &mut |done| {
+                    progress(before + done, total)
+                })?;
+                before += f.download.size;
+            }
+        }
     }
 
-    for f in entry.files.values() {
+    for f in entry.required_paths() {
         if !staging.join(f).exists() {
-            return Err(ModelError::MissingFile(f.clone()));
+            return Err(ModelError::MissingFile(f.to_string()));
         }
     }
     Ok(())
 }
 
+fn check_local_source(entry: &ModelEntry, path: &Path) -> Result<(), ModelError> {
+    let shown = path.display();
+    let is_dir = std::fs::metadata(path)
+        .map_err(|e| std::io::Error::new(e.kind(), format!("{shown}: {e}")))?
+        .is_dir();
+    let several = matches!(&entry.package, Package::Files { rest, .. } if !rest.is_empty());
+    let (kind, problem) = match (several, is_dir) {
+        (true, false) => (
+            std::io::ErrorKind::NotADirectory,
+            "is a file, but this model has several files; give the directory that holds them",
+        ),
+        (false, true) => (
+            std::io::ErrorKind::IsADirectory,
+            "is a directory, but this model is one download; give that file",
+        ),
+        _ => return Ok(()),
+    };
+    Err(std::io::Error::new(kind, format!("{shown} {problem}")).into())
+}
+
+fn fetch(
+    download: &Download,
+    source: InstallSource,
+    dest: &Path,
+    progress: &mut dyn FnMut(u64),
+) -> Result<(), ModelError> {
+    let (file, actual) = match source {
+        InstallSource::File(path) => {
+            let shown = path.display().to_string();
+            let failed = |e: std::io::Error| {
+                ModelError::Io(std::io::Error::new(e.kind(), format!("{shown}: {e}")))
+            };
+            let reader = File::open(path).map_err(failed)?;
+            let actual = copy_hashed(reader, dest, download.size, &failed, progress)?;
+            (shown, actual)
+        }
+        InstallSource::Url => {
+            let failed = |e: std::io::Error| ModelError::Download(format!("{}: {e}", download.url));
+            let response = http_agent()
+                .get(&download.url)
+                .call()
+                .map_err(|e| failed(e.into_io()))?;
+            let reader = response.into_body().into_reader();
+            let actual = copy_hashed(reader, dest, download.size, &failed, progress)?;
+            (download.url.clone(), actual)
+        }
+    };
+    if !actual.eq_ignore_ascii_case(&download.sha256) {
+        return Err(ModelError::Checksum {
+            file,
+            expected: download.sha256.clone(),
+            actual,
+        });
+    }
+    Ok(())
+}
+
+fn http_agent() -> ureq::Agent {
+    // No limit on the whole body: large models take minutes to download.
+    // rustls deprecates ring because it has no post-quantum key exchange. That protects
+    // secrecy, and these downloads are public files checked against a pinned SHA-256.
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    let tls = ureq::tls::TlsConfig::builder()
+        .unversioned_rustls_crypto_provider(Arc::new(provider))
+        .build();
+    ureq::Agent::new_with_config(
+        ureq::Agent::config_builder()
+            .tls_config(tls)
+            .timeout_connect(Some(CONNECT_TIMEOUT))
+            .timeout_recv_response(Some(RESPONSE_TIMEOUT))
+            .build(),
+    )
+}
+
 fn copy_hashed(
     reader: impl Read,
     dest: &Path,
-    total: u64,
-    read_err: fn(std::io::Error) -> ModelError,
-    progress: &mut dyn FnMut(u64, u64),
+    limit: u64,
+    read_err: &dyn Fn(std::io::Error) -> ModelError,
+    progress: &mut dyn FnMut(u64),
 ) -> Result<String, ModelError> {
-    let mut reader = reader.take(total.saturating_add(1));
+    let mut reader = reader.take(limit.saturating_add(1));
     let mut out = File::create(dest)?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 64 * 1024];
@@ -282,9 +487,9 @@ fn copy_hashed(
         if n == 0 {
             break;
         }
-        if done + n as u64 > total {
+        if done + n as u64 > limit {
             return Err(read_err(std::io::Error::other(format!(
-                "larger than the catalog size ({total} bytes)"
+                "larger than the catalog size ({limit} bytes)"
             ))));
         }
         hasher.update(&buf[..n]);
@@ -292,16 +497,15 @@ fn copy_hashed(
         done += n as u64;
         if done - reported >= PROGRESS_STEP {
             reported = done;
-            progress(done, total);
+            progress(done);
         }
     }
     out.flush()?;
-    progress(done, total);
+    progress(done);
     Ok(hex::encode(hasher.finalize()))
 }
 
-fn extract(entry: &ModelEntry, archive: &Path, staging: &Path) -> Result<(), ModelError> {
-    let root = entry.archive_root.as_deref();
+fn extract(root: Option<&str>, archive: &Path, staging: &Path) -> Result<(), ModelError> {
     let mut tar = tar::Archive::new(BzDecoder::new(File::open(archive)?));
     for item in tar.entries()? {
         let mut item = item?;
@@ -393,20 +597,59 @@ mod tests {
     }
 
     fn entry_for(bytes: &[u8], format: &str) -> ModelEntry {
-        let mut files = BTreeMap::new();
-        files.insert("model".to_string(), "m.onnx".to_string());
-        ModelEntry {
-            id: "t".into(),
-            name: "t".into(),
-            kind: "nemo_ctc".into(),
-            url: "file:///none".into(),
-            sha256: hex::encode(Sha256::digest(bytes)),
-            size: bytes.len() as u64,
-            license: "x".into(),
-            format: format.into(),
-            archive_root: Some("root".into()),
-            default: false,
-            files,
+        parse_one(&model_toml(&[
+            ("sha256", &format!("{:?}", sha256(bytes))),
+            ("size", &bytes.len().to_string()),
+            ("format", &format!("{format:?}")),
+            ("files", "{ model = \"m.onnx\" }"),
+        ]))
+    }
+
+    fn parse_one(toml: &str) -> ModelEntry {
+        Catalog::parse(toml).unwrap().models.remove(0)
+    }
+
+    fn sha256(bytes: &[u8]) -> String {
+        hex::encode(Sha256::digest(bytes))
+    }
+
+    fn first_download(e: &mut ModelEntry) -> &mut Download {
+        match &mut e.package {
+            Package::TarBz2 { download, .. } => download,
+            Package::Files { first, .. } => &mut first.download,
+        }
+    }
+
+    const SEVERAL: [(&str, &[u8]); 3] = [
+        ("encoder.onnx", b"graph"),
+        ("encoder.onnx.data", b"weights"),
+        ("doc/LICENSE", b"license"),
+    ];
+
+    fn several_toml(files: &[(&str, &[u8])], base_url: &str) -> String {
+        let mut s = String::from(
+            "[[model]]\nid = \"s\"\nname = \"S\"\nkind = \"cohere\"\nlicense = \"MIT\"\n\
+             format = \"files\"\nfiles = { encoder = \"encoder.onnx\" }\n",
+        );
+        for (path, bytes) in files {
+            s.push_str(&format!(
+                "[[model.download]]\npath = {path:?}\nurl = \"{base_url}/{path}\"\nsize = {}\nsha256 = {:?}\n",
+                bytes.len(),
+                sha256(bytes)
+            ));
+        }
+        s
+    }
+
+    fn several(base_url: &str) -> ModelEntry {
+        parse_one(&several_toml(&SEVERAL, base_url))
+    }
+
+    fn write_files(dir: &Path, files: &[(&str, &[u8])]) {
+        for (path, bytes) in files {
+            let p = dir.join(path);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, bytes).unwrap();
         }
     }
 
@@ -426,7 +669,6 @@ mod tests {
         assert_eq!(c.default_model().unwrap().id, DEFAULT_MODEL_ID);
         assert!(c.get(VAD_MODEL_ID).is_some());
         for m in &c.models {
-            assert_eq!(m.sha256.len(), 64, "{}", m.id);
             assert!(!m.files.is_empty(), "{}", m.id);
         }
     }
@@ -468,7 +710,7 @@ mod tests {
         let bytes = bz_tar(&[("root/m.onnx", b"onnx", tar::EntryType::Regular)]);
         let src = write_tmp(tmp.path(), &bytes);
         let mut e = entry_for(&bytes, "tar.bz2");
-        e.sha256 = "0".repeat(64);
+        first_download(&mut e).sha256 = "0".repeat(64);
         let models = tmp.path().join("models");
         assert!(matches!(
             install(&e, InstallSource::File(&src), &models, &mut |_, _| {}),
@@ -552,25 +794,36 @@ mod tests {
         v
     }
 
-    fn serve_once(body: Vec<u8>) -> String {
+    fn serve(files: &[(&str, &[u8])]) -> String {
         use std::io::Read as _;
+        let files: BTreeMap<String, Vec<u8>> = files
+            .iter()
+            .map(|(path, body)| (format!("/{path}"), body.to_vec()))
+            .collect();
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
         std::thread::spawn(move || {
-            let (mut s, _) = listener.accept().unwrap();
-            let mut req = Vec::new();
-            let mut b = [0u8; 1];
-            while !req.ends_with(b"\r\n\r\n") && s.read(&mut b).unwrap_or(0) == 1 {
-                req.push(b[0]);
+            for s in listener.incoming() {
+                let mut s = s.unwrap();
+                let mut req = Vec::new();
+                let mut b = [0u8; 1];
+                while !req.ends_with(b"\r\n\r\n") && s.read(&mut b).unwrap_or(0) == 1 {
+                    req.push(b[0]);
+                }
+                let req = String::from_utf8(req).unwrap();
+                let (status, body) = match req.split(' ').nth(1).and_then(|p| files.get(p)) {
+                    Some(body) => ("200 OK", body.as_slice()),
+                    None => ("404 Not Found", &b""[..]),
+                };
+                let head = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = s.write_all(head.as_bytes());
+                let _ = s.write_all(body);
             }
-            let head = format!(
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                body.len()
-            );
-            let _ = s.write_all(head.as_bytes());
-            let _ = s.write_all(&body);
         });
-        format!("http://{addr}/m.onnx")
+        format!("http://{addr}")
     }
 
     #[test]
@@ -625,7 +878,7 @@ mod tests {
         let body: Vec<u8> = (0..300_000u32).map(|i| i as u8).collect();
         let size = 1000;
         let mut e = entry_for(&body[..size], "file");
-        e.url = serve_once(body);
+        first_download(&mut e).url = format!("{}/m.onnx", serve(&[("m.onnx", &body)]));
         let models = tmp.path().join("models");
         let r = install(&e, InstallSource::Url, &models, &mut |_, _| {});
         match r {
@@ -642,7 +895,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let body = b"model-bytes".to_vec();
         let mut e = entry_for(&body, "file");
-        e.url = serve_once(body.clone());
+        first_download(&mut e).url = format!("{}/m.onnx", serve(&[("m.onnx", &body)]));
         let models = tmp.path().join("models");
         let mut last = (0, 0);
         let dir = install(&e, InstallSource::Url, &models, &mut |d, t| last = (d, t)).unwrap();
@@ -675,7 +928,7 @@ mod tests {
         let models = tmp.path().join("models");
         install(&e, InstallSource::File(&src), &models, &mut |_, _| {}).unwrap();
         let mut bad = e.clone();
-        bad.sha256 = "0".repeat(64);
+        first_download(&mut bad).sha256 = "0".repeat(64);
         assert!(matches!(
             install(&bad, InstallSource::File(&src), &models, &mut |_, _| {}),
             Err(ModelError::Checksum { .. })
@@ -761,12 +1014,279 @@ mod tests {
         let bytes = b"vad-bytes";
         let src = tmp.path().join("silero_vad.onnx");
         std::fs::write(&src, bytes).unwrap();
-        let mut e = entry_for(bytes, "file");
-        e.files.insert("model".into(), "silero_vad.onnx".into());
+        let e = entry_for(bytes, "file");
         let models = tmp.path().join("models");
         install(&e, InstallSource::File(&src), &models, &mut |_, _| {}).unwrap();
         assert!(e.is_installed(&models));
         remove(&e, &models).unwrap();
         assert!(!e.dir(&models).exists());
+    }
+
+    #[test]
+    fn repository_catalog_pins_hugging_face_downloads_to_a_commit() {
+        let c = Catalog::load(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../data/models.toml"
+        )))
+        .unwrap();
+        let Package::Files { first, rest } = &c.get("cohere-transcribe-2").unwrap().package else {
+            panic!("not a multi-file model");
+        };
+        assert!(!rest.is_empty());
+        for f in std::iter::once(first).chain(rest) {
+            let (_, pinned) = f.download.url.split_once("/resolve/").unwrap();
+            let (commit, path) = pinned.split_once('/').unwrap();
+            assert!(
+                commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()),
+                "{}",
+                f.download.url
+            );
+            assert_eq!(path, f.path);
+        }
+    }
+
+    #[test]
+    fn catalog_rejects_incomplete_and_mixed_downloads() {
+        let url = "https://example.invalid";
+        let good = several_toml(&SEVERAL, url);
+        assert_eq!(parse_one(&good).download_size(), 19);
+
+        let with = |old: &str, new: &str| {
+            assert!(good.contains(old), "{old}");
+            good.replacen(old, new, 1)
+        };
+        let archive = model_toml(&[]);
+        let (_, tables) = good.split_once("[[model.download]]").unwrap();
+        let sha = format!("{:?}", sha256(SEVERAL[1].1));
+        for (what, toml, field) in [
+            ("no downloads", several_toml(&[], url), "`download`"),
+            (
+                "files and url",
+                with("format =", "url = \"https://example.invalid/x\"\nformat ="),
+                "`url`",
+            ),
+            (
+                "files and archive_root",
+                with("format =", "archive_root = \"root\"\nformat ="),
+                "`archive_root`",
+            ),
+            (
+                "files and a complete archive",
+                archive.replace("\"tar.bz2\"", "\"files\""),
+                "`download`",
+            ),
+            (
+                "archive and downloads",
+                format!("{archive}[[model.download]]{tables}"),
+                "`download`",
+            ),
+            (
+                "archive without a url",
+                archive.replace("url = \"https://example.invalid/t\"\n", ""),
+                "`url`",
+            ),
+            (
+                "archive format with downloads only",
+                with("\"files\"", "\"tar.bz2\""),
+                "`url`",
+            ),
+            (
+                "file without a model role",
+                model_toml(&[
+                    ("format", "\"file\""),
+                    ("files", "{ tokens = \"tokens.txt\" }"),
+                ]),
+                "`files.model`",
+            ),
+            (
+                "role that no download provides",
+                with("encoder = \"encoder.onnx\"", "encoder = \"other.onnx\""),
+                "`files.encoder`",
+            ),
+            (
+                "path outside the model",
+                with("path = \"doc/LICENSE\"", "path = \"../LICENSE\""),
+                "`path`",
+            ),
+            (
+                "absolute path",
+                with("path = \"doc/LICENSE\"", "path = \"/LICENSE\""),
+                "`path`",
+            ),
+            (
+                "duplicate path",
+                with("path = \"doc/LICENSE\"", "path = \"encoder.onnx\""),
+                "`path`",
+            ),
+            ("bad checksum", with(&sha, "\"abc\""), "`sha256`"),
+        ] {
+            match Catalog::parse(&toml) {
+                Err(ModelError::Parse(msg)) => {
+                    assert!(
+                        msg.contains(field) && msg.contains("model 1"),
+                        "{what}: {msg}"
+                    )
+                }
+                other => panic!("{what}: {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn installs_several_files_from_a_directory_and_keeps_the_originals() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("src");
+        write_files(&src, &SEVERAL);
+        std::fs::write(src.join("README.md"), b"not in the catalog").unwrap();
+        let e = several("http://127.0.0.1:1");
+        let models = tmp.path().join("models");
+        let dir = install(&e, InstallSource::File(&src), &models, &mut |_, _| {}).unwrap();
+        for (path, bytes) in SEVERAL {
+            assert_eq!(std::fs::read(dir.join(path)).unwrap(), bytes, "{path}");
+            assert_eq!(std::fs::read(src.join(path)).unwrap(), bytes, "{path}");
+        }
+        assert_eq!(names_in(&dir), ["doc", "encoder.onnx", "encoder.onnx.data"]);
+        assert_eq!(names_in(&models), ["s"]);
+        assert!(e.is_installed(&models));
+    }
+
+    #[test]
+    fn a_missing_download_means_not_installed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("src");
+        write_files(&src, &SEVERAL);
+        let e = several("http://127.0.0.1:1");
+        let models = tmp.path().join("models");
+        for (path, _) in SEVERAL {
+            let dir = install(&e, InstallSource::File(&src), &models, &mut |_, _| {}).unwrap();
+            std::fs::remove_file(dir.join(path)).unwrap();
+            assert!(!e.is_installed(&models), "{path}");
+        }
+    }
+
+    #[test]
+    fn installs_several_files_from_urls_and_reports_the_total() {
+        let tmp = tempfile::tempdir().unwrap();
+        let big = vec![7u8; PROGRESS_STEP as usize + 1];
+        let files = [
+            ("encoder.onnx", &b"graph"[..]),
+            ("encoder.onnx.data", &big),
+            ("doc/LICENSE", b"license"),
+        ];
+        let e = parse_one(&several_toml(&files, &serve(&files)));
+        let models = tmp.path().join("models");
+        let mut seen = Vec::new();
+        let dir = install(&e, InstallSource::Url, &models, &mut |d, t| {
+            seen.push((d, t))
+        })
+        .unwrap();
+        for (path, bytes) in files {
+            assert_eq!(std::fs::read(dir.join(path)).unwrap(), bytes, "{path}");
+        }
+        assert!(e.is_installed(&models));
+        assert_eq!(names_in(&models), ["s"]);
+
+        let total = big.len() as u64 + 12;
+        assert_eq!(e.download_size(), total);
+        assert!(seen.iter().all(|(_, t)| *t == total), "{seen:?}");
+        assert!(seen.is_sorted(), "{seen:?}");
+        assert_eq!(seen.iter().filter(|(d, _)| *d == total).count(), 1);
+        assert_eq!(seen.last(), Some(&(total, total)));
+    }
+
+    #[test]
+    fn one_bad_file_of_several_keeps_the_old_install() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("src");
+        write_files(&src, &SEVERAL);
+        let models = tmp.path().join("models");
+        let e = several(&serve(&[
+            SEVERAL[0],
+            ("encoder.onnx.data", b"WEIGHTS"),
+            SEVERAL[2],
+        ]));
+
+        let fails = |source: InstallSource| {
+            let err = install(&e, source, &models, &mut |_, _| {}).unwrap_err();
+            let msg = err.to_string();
+            assert!(msg.contains("encoder.onnx.data"), "{msg}");
+            err
+        };
+        assert!(matches!(
+            fails(InstallSource::Url),
+            ModelError::Checksum { .. }
+        ));
+        assert!(names_in(&models).is_empty(), "{:?}", names_in(&models));
+
+        let dir = install(&e, InstallSource::File(&src), &models, &mut |_, _| {}).unwrap();
+        let bad = tmp.path().join("bad");
+        write_files(&bad, &SEVERAL);
+        let data = bad.join("encoder.onnx.data");
+        std::fs::write(&data, b"WEIGHTS").unwrap();
+        assert!(matches!(
+            fails(InstallSource::File(&bad)),
+            ModelError::Checksum { .. }
+        ));
+        std::fs::write(&data, b"weights and more").unwrap();
+        assert!(matches!(
+            fails(InstallSource::File(&bad)),
+            ModelError::Io(_)
+        ));
+        std::fs::remove_file(&data).unwrap();
+        assert!(matches!(
+            fails(InstallSource::File(&bad)),
+            ModelError::Io(_)
+        ));
+
+        assert_eq!(names_in(&models), ["s"]);
+        assert_eq!(
+            std::fs::read(dir.join("encoder.onnx.data")).unwrap(),
+            b"weights"
+        );
+        assert!(e.is_installed(&models));
+    }
+
+    #[test]
+    fn a_failed_download_names_the_url() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = serve(&SEVERAL[..1]);
+        let models = tmp.path().join("models");
+        match install(&several(&base), InstallSource::Url, &models, &mut |_, _| {}) {
+            Err(ModelError::Download(msg)) => {
+                assert!(msg.contains(&format!("{base}/encoder.onnx.data")), "{msg}")
+            }
+            other => panic!("{other:?}"),
+        }
+        assert!(names_in(&models).is_empty(), "{:?}", names_in(&models));
+    }
+
+    #[test]
+    fn local_source_must_match_the_number_of_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("encoder.onnx");
+        std::fs::write(&file, b"graph").unwrap();
+        let models = tmp.path().join("models");
+        let kind = |e: &ModelEntry, src: &Path| match install(
+            e,
+            InstallSource::File(src),
+            &models,
+            &mut |_, _| {},
+        ) {
+            Err(ModelError::Io(err)) => {
+                assert!(err.to_string().contains(src.to_str().unwrap()), "{err}");
+                err.kind()
+            }
+            other => panic!("{other:?}"),
+        };
+        let several = several("http://127.0.0.1:1");
+        assert_eq!(kind(&several, &file), std::io::ErrorKind::NotADirectory);
+        for format in ["file", "tar.bz2"] {
+            assert_eq!(
+                kind(&entry_for(b"graph", format), tmp.path()),
+                std::io::ErrorKind::IsADirectory,
+                "{format}"
+            );
+        }
+        assert!(names_in(&models).is_empty(), "{:?}", names_in(&models));
     }
 }

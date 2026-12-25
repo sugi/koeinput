@@ -84,9 +84,12 @@ With the daemon running, start `koeinput listen`:
 ```sh
 koeinput model install parakeet-ja
 koeinput model install parakeet-ja --from-file <archive>
+koeinput model install cohere-transcribe-2 --from-file <directory>
 ```
 
-Use `--from-file` to install from an archive you already downloaded.
+Use `--from-file` to install from files you already downloaded. Most models are one archive or one file.
+`cohere-transcribe-2` consists of several files, so give the directory that holds all of them, including `LICENSE` and `NOTICE`.
+The install checks every file against the catalog and copies it. Your files stay where they are.
 
 ## Final text
 
@@ -101,12 +104,14 @@ The measurements behind the defaults are in [m4-results.md](m4-results.md) and [
 A slower, more accurate model can decode the final text while the default model keeps producing the partial text:
 
 ```sh
-koeinput model install cohere-transcribe
-koeinput model use cohere-transcribe --final
+koeinput model install cohere-transcribe-2
+koeinput model use cohere-transcribe-2 --final
 systemctl --user restart koeinput
 koeinput model use --final none     # back to one model
 ```
 
+- `cohere-transcribe-2` is Cohere Transcribe 2.0, a download of about 2.1 GB from Hugging Face. The older `cohere-transcribe` (03-2026) stays in the catalog.
+- According to its model page, `cohere-transcribe-2` takes at most about 35 s of audio per call. The default `final_full_max_ms` of 30 s stays below that. Keep it below 35 s with this model.
 - `model use --final` writes `final_model` into the config file. It installs nothing, and it refuses the main model.
 - The daemon loads the final-stage model after the main model. Dictation works as soon as the main model is loaded; until the second model is loaded too, the main model decodes the final text.
 - The final-stage model decodes only whole chunks. Over the `final_full_max_ms` budget, the main model's segment texts are joined, because decoding every segment again with the slow model would delay the final text by seconds. With `final_full_max_ms = 0` the daemon does not load it at all.
@@ -565,3 +570,11 @@ Recognized text is never written to logs unless you set `KOEINPUT_LOG_TEXT=1`.
 
 The archives' own README files were not compared with the upstream model cards when `docs/models.md` was written.
 If a model page and `data/models.toml` differ, the upstream page is right: fix the catalog and `docs/models.md`.
+
+A model that is not one archive or one file uses `format = "files"` with one `[[model.download]]` table per file:
+
+- Pin Hugging Face URLs to a commit (`/resolve/<commit>/<file>`), not to a branch.
+- List the `.onnx.data` files too, because they hold the weights. `model list` shows the model as installed only when every listed file is there.
+- List `LICENSE` and `NOTICE` when the repository has them.
+- Put the small files first, so that a wrong entry fails before the large download starts.
+- When a model comes from a host that no other model uses, add the host to the Privacy sections of `README.md` and `README.ja.md`.
