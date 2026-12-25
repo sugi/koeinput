@@ -12,7 +12,7 @@ Goal: fewer errors in the final text, mainly in technical terms, with Cohere Tra
 
 ## Margins around each chunk
 
-Before, a chunk of the final text was decoded with 0.1 s of audio before and after the speech that the VAD found. Now it gets 0.3 s before, 0.5 s after and 0.5 s of silence at the end.
+Before, a chunk of the final text was decoded with 0.1 s of audio before and after the speech that the VAD found. Now it gets 0.3 s before and 0.5 s of silence at the end, and 0.5 s of audio after it. The last figure was later raised to 0.8 s, see [below](#decoding-during-the-recording).
 
 | Final text from | Margins | CER (95% interval) | Items with Latin letters | Other items | Terms | Noise clips with text |
 |---|---|---|---|---|---|---|
@@ -25,3 +25,31 @@ Before, a chunk of the final text was decoded with 0.1 s of audio before and aft
 - Cause of the missing words at the end of a chunk: the audio was complete. In the longest recording, the first chunk contains the words that were missing, and parakeet-ja wrote them. Cohere Transcribe 2.0 stops early when there is little quiet audio after the last word. With the same chunk, 0.1 s of audio plus 0.5 s of silence, or 0.5 s of audio alone, still lost words; 0.5 s of audio plus 0.5 s of silence, or 0.7 s of audio, did not.
 - That recording is a single case. The margins were chosen on the same recordings that measure them.
 - Other work ran on the machine during these runs, so they say nothing about latency.
+
+## Cohere Transcribe 2.0 in the catalog
+
+- `koeinput model install cohere-transcribe-2` downloads 7 files, about 2.1 GB, from a fixed revision. The installed files match the catalog's checksums, both from the network and from a local directory.
+- The process needs up to 3.1 GiB with both models loaded. The older `cohere-transcribe` needed 4.4 GiB ([m4-results.md](m4-results.md)).
+
+## Decoding during the recording
+
+A chunk is now decoded as soon as the pause after it is long enough, while the recording goes on. `transcribe --realtime` feeds a file at recording speed, so it measures this as it happens in daily use. One run over all 42 clips; other programs used 0.5 CPUs on average.
+
+| Cohere Transcribe 2.0, no load | p50 | p90 | Longest |
+|---|---|---|---|
+| End of the audio to the final text | 0.59 s | 0.91 s | 1.44 s |
+| Longest update in a clip, during which the partial text waits | not computed | 0.23 s | 0.34 s |
+
+- The daemon records 250 ms more after the key is released, so expect about 1.2 s at the 90th percentile. The target is 2 s. This sum was not measured in the daemon.
+- Partial text is due every 0.5 s. With the longest update on top it stays below 1 s.
+- At full speed instead of recording speed (mode `cohere2`), the final text took 1.47 s at p90, because the decodes have no recording time to use.
+- Not measured: the same with every CPU busy.
+
+The early decode ends the last chunk soon after its speech instead of at the end of the recording. With 0.5 s of audio after the speech, two read sentences that end with a long pause then lost their last characters. In a comparison of 0.5 to 1.0 s of audio, both were complete from 0.7 s on, and with 1.0 s the model repeated a short phrase in one free-speech clip. The margin is now 0.8 s.
+
+| Final text from | CER (95% interval) | Items with Latin letters | Other items | Terms | Noise clips with text |
+|---|---|---|---|---|---|
+| parakeet-ja | 28.2% (22–34) | 33.6% | 3.0% | 14/46 | 2 of 5 |
+| Cohere Transcribe 2.0 | 17.9% (12–24) | 21.7% | 0.6% | 20/46 | 2 of 5 |
+
+The difference from 17.2% above comes from one sentence, where the model wrote the name sherpa-onnx in katakana instead of wrongly spelled Latin letters. Both are wrong.

@@ -130,10 +130,10 @@ koeinput model install cohere-transcribe-2
 koeinput model use cohere-transcribe-2 --final
 ```
 
-A final-stage model re-decodes each chunk of the utterance after you finish, while the default model keeps producing the partial text.
+A final-stage model re-decodes each chunk of the utterance, while the default model keeps producing the partial text. It starts on a chunk at the pause after it, so when you finish, usually only the last chunk is left.
 A chunk is the speech between two longer pauses (see below).
 It can be more accurate but is slower and uses more memory.
-`final_full_max_ms` (30 s) is a total budget for these whole-chunk decodes in one utterance. The latest chunks use it first; an older chunk that does not fit uses the default model's segments.
+`final_full_max_ms` (30 s) limits the length of one such chunk, and the total audio still to decode when you finish. The latest chunks use that total first; a chunk over the limit uses the default model's segments.
 The final text keeps sentence breaks. A pause of about 1 s starts a new sentence, and each sentence ends with `。`, or `？` after a polite question such as `ですか`.
 `final_split_silence_ms` in `~/.config/koeinput/config.toml` sets that pause length in milliseconds, and `0` turns the split off.
 Short pauses stay inside a sentence. A `、` right after a polite ending such as `です` or `ます` becomes `。`, or `？` after a polite question. The `、` after `すみません` or `すいません` stays.

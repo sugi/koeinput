@@ -2,6 +2,7 @@ pub mod audio;
 pub mod build;
 pub mod config;
 pub mod engine;
+mod final_stage;
 pub mod models;
 pub mod postprocess;
 pub mod recognizer;

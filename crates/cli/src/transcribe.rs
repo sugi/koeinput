@@ -6,13 +6,21 @@ use koeinput_core::config::{Paths, load};
 use koeinput_core::engine::Engine;
 use koeinput_core::session::Event;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-pub fn run(paths: &Paths, partials: bool, files: &[PathBuf]) -> Result<()> {
+const PUSH: usize = 320;
+
+#[derive(Clone, Copy)]
+pub struct Options {
+    pub partials: bool,
+    pub realtime: bool,
+}
+
+pub fn run(paths: &Paths, opts: Options, files: &[PathBuf]) -> Result<()> {
     let cfg = load(&paths.config_file)
         .with_context(|| format!("reading {}", paths.config_file.display()))?;
     let (engine, _) = load_engine(paths, &cfg).map_err(|e| anyhow!("{e}"))?;
-    run_batch(files, |f| transcribe_file(&engine, partials, f))
+    run_batch(files, |f| transcribe_file(&engine, opts, f))
 }
 
 /// Why one file failed, and whether the message already starts with its path.
@@ -46,12 +54,12 @@ fn failure_line(f: &Path, e: &FileError) -> String {
     }
 }
 
-fn transcribe_file(engine: &Engine, partials: bool, f: &Path) -> Result<(), FileError> {
+fn transcribe_file(engine: &Engine, opts: Options, f: &Path) -> Result<(), FileError> {
     let samples = koeinput_core::audio::file::read_wav_16k_mono(f).map_err(FileError::Audio)?;
-    decode(engine, partials, f, &samples).map_err(FileError::Other)
+    decode(engine, opts, f, &samples).map_err(FileError::Other)
 }
 
-fn decode(engine: &Engine, partials: bool, f: &Path, samples: &[f32]) -> Result<()> {
+fn decode(engine: &Engine, opts: Options, f: &Path, samples: &[f32]) -> Result<()> {
     let mut s = engine.session().map_err(|e| anyhow!(e))?;
     println!("{}", f.display());
     let mut pushed = 0usize;
@@ -59,7 +67,7 @@ fn decode(engine: &Engine, partials: bool, f: &Path, samples: &[f32]) -> Result<
     let handle = |events: Vec<Event>, at: usize, final_text: &mut String| -> Result<()> {
         for e in events {
             match e {
-                Event::Partial(t) if partials => {
+                Event::Partial(t) if opts.partials => {
                     println!("  [{:.2} s] {t}", at as f64 / SAMPLE_RATE as f64)
                 }
                 Event::Final(t) => *final_text = t,
@@ -69,9 +77,20 @@ fn decode(engine: &Engine, partials: bool, f: &Path, samples: &[f32]) -> Result<
         }
         Ok(())
     };
-    for chunk in samples.chunks(320) {
+    let start = Instant::now();
+    let mut slowest = Duration::ZERO;
+    while pushed < samples.len() {
+        let n = if opts.realtime {
+            recorded_by_now(start, pushed)
+        } else {
+            PUSH
+        };
+        let chunk = &samples[pushed..(pushed + n).min(samples.len())];
         pushed += chunk.len();
-        handle(s.push(chunk), pushed, &mut final_text)?;
+        let t = Instant::now();
+        let ev = s.push(chunk);
+        slowest = slowest.max(t.elapsed());
+        handle(ev, pushed, &mut final_text)?;
     }
     let t = Instant::now();
     let ev = s.end_of_audio();
@@ -79,11 +98,23 @@ fn decode(engine: &Engine, partials: bool, f: &Path, samples: &[f32]) -> Result<
     handle(ev, pushed, &mut final_text)?;
     println!("  {final_text}");
     println!(
-        "  audio {:.2} s, final {:.2} s after end of audio",
+        "  audio {:.2} s, final {:.2} s after end of audio, slowest update {:.2} s",
         pushed as f64 / SAMPLE_RATE as f64,
-        after.as_secs_f64()
+        after.as_secs_f64(),
+        slowest.as_secs_f64()
     );
     Ok(())
+}
+
+/// Waits until at least one push of audio has been "recorded" and returns all that is waiting,
+/// as the daemon's capture loop does.
+fn recorded_by_now(start: Instant, pushed: usize) -> usize {
+    let rate = f64::from(SAMPLE_RATE);
+    let due = Duration::from_secs_f64((pushed + PUSH) as f64 / rate);
+    std::thread::sleep(due.saturating_sub(start.elapsed()));
+    ((start.elapsed().as_secs_f64() * rate) as usize)
+        .saturating_sub(pushed)
+        .max(PUSH)
 }
 
 #[cfg(test)]

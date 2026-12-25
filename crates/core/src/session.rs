@@ -1,8 +1,10 @@
 use crate::SAMPLE_RATE;
 use crate::config::Config;
+use crate::final_stage::FinalStage;
 use crate::postprocess::{PostProcessor, end_sentence, join_segments};
 use crate::recognizer::{Recognizer, RecognizerError};
 use crate::vad::{Segment, Vad};
+use std::ops::Range;
 use std::sync::Arc;
 
 const PAD: usize = 1600;
@@ -10,7 +12,7 @@ const PAD: usize = 1600;
 /// Audio kept before and after a chunk of the final text, and the silence added behind it.
 /// Models drop the first or last words of a chunk when speech touches its edge.
 const FINAL_LEAD: usize = 4800;
-const FINAL_TRAIL: usize = 8000;
+const FINAL_TRAIL: usize = 12800;
 const FINAL_SILENCE: usize = 8000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +52,8 @@ pub struct SessionConfig {
     pub tail: usize,
     pub min_length: usize,
     pub max_length: usize,
-    /// Most audio of the final text decoded whole, chunk by chunk from the last one; 0 = off.
+    /// Longest chunk of the final text decoded whole, and most audio still to decode when the
+    /// recording ends; 0 = off.
     pub final_full_max: usize,
     /// Silence between speech segments that starts a new chunk of the final text; 0 = never split.
     pub final_split_silence: usize,
@@ -73,7 +76,7 @@ impl SessionConfig {
 pub struct Session {
     cfg: SessionConfig,
     rec: Arc<dyn Recognizer>,
-    final_rec: Option<Arc<dyn Recognizer>>,
+    final_stage: FinalStage,
     vad: Box<dyn Vad>,
     post: Arc<PostProcessor>,
     audio: Vec<f32>,
@@ -94,8 +97,8 @@ impl Session {
     ) -> Self {
         Self {
             cfg,
+            final_stage: FinalStage::new(rec.clone()),
             rec,
-            final_rec: None,
             vad,
             post,
             audio: Vec::new(),
@@ -110,7 +113,9 @@ impl Session {
 
     /// Decodes each chunk of the final text; partials and the segment-join fallback keep using the main recognizer.
     pub fn with_final_recognizer(mut self, rec: Option<Arc<dyn Recognizer>>) -> Self {
-        self.final_rec = rec;
+        if let Some(rec) = rec {
+            self.final_stage = FinalStage::new(rec);
+        }
         self
     }
 
@@ -141,6 +146,7 @@ impl Session {
         if let Err(e) = self.fix_finished() {
             return self.fail(ev, e);
         }
+        self.decode_closed_chunk();
         if self.audio.len() >= self.cfg.max_length {
             if self.stop_at.is_none() {
                 self.state = State::Finalizing;
@@ -219,25 +225,6 @@ impl Session {
         self.rec.decode(&self.audio[s..e])
     }
 
-    /// Decodes one chunk of the final text. Its margins stay between `after` and `before`,
-    /// the speech of the neighbouring chunks.
-    fn decode_chunk(
-        &self,
-        span: Segment,
-        after: usize,
-        before: usize,
-    ) -> Result<String, RecognizerError> {
-        let s = span.start.saturating_sub(FINAL_LEAD).max(after);
-        let e = (span.end + FINAL_TRAIL).min(before);
-        let mut samples = Vec::with_capacity(e - s + FINAL_SILENCE);
-        samples.extend_from_slice(&self.audio[s..e]);
-        samples.resize(e - s + FINAL_SILENCE, 0.0);
-        self.final_rec
-            .as_deref()
-            .unwrap_or(&*self.rec)
-            .decode(&samples)
-    }
-
     fn fix_finished(&mut self) -> Result<(), RecognizerError> {
         for seg in self.vad.pop_finished() {
             let t = self.decode(seg)?;
@@ -246,69 +233,106 @@ impl Session {
         Ok(())
     }
 
-    /// Raw texts of the final text's chunks: runs of segments without a split silence between them.
+    /// The runs of segments without a split silence between them.
+    fn chunks(&self, segs: &[Segment]) -> Vec<Range<usize>> {
+        let mut out: Vec<Range<usize>> = Vec::new();
+        for (i, seg) in segs.iter().enumerate() {
+            match out.last_mut() {
+                Some(c) if !self.splits(segs[c.end - 1].end, seg.start) => c.end = i + 1,
+                _ => out.push(i..i + 1),
+            }
+        }
+        out
+    }
+
+    fn splits(&self, end: usize, next: usize) -> bool {
+        let split = self.cfg.final_split_silence;
+        split > 0 && next.saturating_sub(end) >= split
+    }
+
+    /// The audio the final text of a chunk is decoded from. The margins stay between `after` and
+    /// `before`, the speech of the neighbouring chunks.
+    fn final_range(&self, chunk: &[Segment], after: usize, before: usize) -> Range<usize> {
+        let start = chunk[0].start.saturating_sub(FINAL_LEAD).max(after);
+        let end = (chunk[chunk.len() - 1].end + FINAL_TRAIL).min(before);
+        start..end
+    }
+
+    fn fits(&self, range: &Range<usize>, limit: usize) -> bool {
+        range.len() <= limit && range.len() + FINAL_SILENCE <= self.final_stage.max_samples()
+    }
+
+    fn submit(&mut self, range: &Range<usize>) {
+        let mut samples = Vec::with_capacity(range.len() + FINAL_SILENCE);
+        samples.extend_from_slice(&self.audio[range.clone()]);
+        samples.resize(range.len() + FINAL_SILENCE, 0.0);
+        self.final_stage.submit(range.clone(), samples);
+    }
+
+    /// Starts the final decode of the last chunk as soon as the silence behind it splits and covers
+    /// the end margin. The VAD can still date the next speech back into that silence; then the
+    /// ranges no longer match and `final_chunks` decodes the longer chunk instead.
+    fn decode_closed_chunk(&mut self) {
+        let segs: Vec<Segment> = self.fixed.iter().map(|(s, _)| *s).collect();
+        let chunks = self.chunks(&segs);
+        let Some(last) = chunks.last() else {
+            return;
+        };
+        let end = segs[last.end - 1].end;
+        let now = self.vad.speech_start().unwrap_or(self.audio.len());
+        if !self.splits(end, now) || now - end < FINAL_TRAIL {
+            return;
+        }
+        let after = last.start.checked_sub(1).map_or(0, |i| segs[i].end);
+        let range = self.final_range(&segs[last.clone()], after, now);
+        if !self.final_stage.has(&range) && self.fits(&range, self.cfg.final_full_max) {
+            self.submit(&range);
+        }
+    }
+
+    /// Raw texts of the final text's chunks. From the last chunk back, each chunk that still fits in
+    /// what is left of `final_full_max` is decoded whole, so the decode time at stop stays bounded
+    /// for long recordings. Chunks whose decode started during the recording do not count.
     fn final_chunks(&mut self) -> Result<Vec<String>, RecognizerError> {
         let rest = self.vad.finish();
-        let segs: Vec<(Segment, Option<&str>)> = self
-            .fixed
-            .iter()
-            .map(|(seg, t)| (*seg, Some(t.as_str())))
+        let parts: Vec<(Segment, Option<String>)> = std::mem::take(&mut self.fixed)
+            .into_iter()
+            .map(|(seg, t)| (seg, Some(t)))
             .chain(rest.into_iter().map(|seg| (seg, None)))
             .collect();
-        let split = self.cfg.final_split_silence;
-        let chunks: Vec<_> = segs
-            .chunk_by(|(a, _), (b, _)| split == 0 || b.start.saturating_sub(a.end) < split)
-            .collect();
-        let last = chunks.len().saturating_sub(1);
-        let spans: Vec<Segment> = chunks
-            .iter()
-            .enumerate()
-            .map(|(i, chunk)| Segment {
-                start: chunk[0].0.start,
-                end: if i == last {
-                    self.audio.len()
-                } else {
-                    chunk[chunk.len() - 1].0.end
-                },
-            })
-            .collect();
-        let whole = self.decoded_whole(&spans);
+        let segs: Vec<Segment> = parts.iter().map(|(s, _)| *s).collect();
+        let chunks = self.chunks(&segs);
+        let mut budget = self.cfg.final_full_max;
+        let mut whole = Vec::with_capacity(chunks.len());
+        for c in chunks.iter().rev() {
+            let after = c.start.checked_sub(1).map_or(0, |i| segs[i].end);
+            let before = segs.get(c.end).map_or(self.audio.len(), |s| s.start);
+            let range = self.final_range(&segs[c.clone()], after, before);
+            let ready = self.final_stage.has(&range);
+            if !ready && self.fits(&range, budget) {
+                budget -= range.len();
+                self.submit(&range);
+                whole.push(Some(range));
+            } else {
+                whole.push(ready.then_some(range));
+            }
+        }
+        whole.reverse();
         chunks
-            .iter()
+            .into_iter()
             .zip(whole)
-            .enumerate()
-            .map(|(i, (chunk, whole))| {
-                if whole {
-                    let after = if i == 0 { 0 } else { spans[i - 1].end };
-                    let before = spans.get(i + 1).map_or(self.audio.len(), |s| s.start);
-                    self.decode_chunk(spans[i], after, before)
-                } else {
-                    self.join_chunk(chunk)
-                }
+            .map(|(c, range)| match range {
+                Some(r) => self.final_stage.take(&r),
+                None => self.join_chunk(&parts[c]),
             })
             .collect()
     }
 
-    /// From the last chunk back, each chunk that still fits in what is left of `final_full_max`
-    /// is decoded whole, so the decode time at stop stays bounded for long recordings.
-    fn decoded_whole(&self, spans: &[Segment]) -> Vec<bool> {
-        let mut budget = self.cfg.final_full_max;
-        let mut whole = vec![false; spans.len()];
-        for (w, span) in whole.iter_mut().zip(spans).rev() {
-            let len = span.end.saturating_sub(span.start);
-            if budget > 0 && len <= budget {
-                *w = true;
-                budget -= len;
-            }
-        }
-        whole
-    }
-
-    fn join_chunk(&self, segs: &[(Segment, Option<&str>)]) -> Result<String, RecognizerError> {
+    fn join_chunk(&self, segs: &[(Segment, Option<String>)]) -> Result<String, RecognizerError> {
         let parts = segs
             .iter()
             .map(|(seg, t)| match t {
-                Some(t) => Ok(t.to_string()),
+                Some(t) => Ok(t.clone()),
                 None => self.decode(*seg),
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -793,6 +817,7 @@ mod tests {
         early_spans: Vec<(usize, usize)>,
         after_stop: Vec<Event>,
         final_spans: Vec<(usize, usize)>,
+        all_spans: Vec<(usize, usize)>,
     }
 
     // Speaks for SPOKEN samples in 0.1 s pushes, stops, then delivers the tail in one push.
@@ -841,12 +866,14 @@ mod tests {
         let mut after_stop = s.stop();
         after_stop.extend(s.push(&positions(SPOKEN..END)));
         assert!(s.is_finished(), "{after_stop:?}");
-        let final_spans = spans.lock().unwrap()[early_spans.len()..].to_vec();
+        let all_spans = spans.lock().unwrap().clone();
+        let final_spans = all_spans[early_spans.len()..].to_vec();
         Spoken {
             partials,
             early_spans,
             after_stop,
             final_spans,
+            all_spans,
         }
     }
 
@@ -894,7 +921,7 @@ mod tests {
 
     #[test]
     fn long_utterance_falls_back_to_segment_join() {
-        let span = END - A.start;
+        let span = END - (A.start - FINAL_LEAD);
         let run = speak_and_stop(span, vec![A, B], never);
         assert_eq!(
             run.final_spans,
@@ -975,7 +1002,7 @@ mod tests {
 
     #[test]
     fn over_the_limit_the_main_recognizer_joins_the_segments() {
-        let fs = with_final_stage(END - A.start - 1, never);
+        let fs = with_final_stage(END - A.start, never);
         assert_eq!(fs.calls, 0, "{:?}", fs.spans);
         assert_eq!(fs.run.final_spans, vec![(B.start - PAD, END)]);
         assert_eq!(
@@ -1032,13 +1059,11 @@ mod tests {
     #[test]
     fn a_long_enough_silence_starts_a_new_sentence() {
         let run = speak_and_stop_with(split_at(GAP), vec![A, B], never, None);
-        assert_eq!(
-            run.final_spans,
-            vec![
-                (A.start - FINAL_LEAD, A.end + FINAL_TRAIL),
-                (B.start - FINAL_LEAD, END)
-            ]
+        assert!(
+            run.all_spans
+                .contains(&(A.start - FINAL_LEAD, A.end + FINAL_TRAIL))
         );
+        assert_eq!(run.final_spans.last(), Some(&(B.start - FINAL_LEAD, END)));
         assert_eq!(
             finals(&run.after_stop),
             vec![
@@ -1064,8 +1089,10 @@ mod tests {
         });
         let split = split_at(FINAL_LEAD / 2);
         speak_and_stop_with(split, vec![A, b], never, Some(Arc::new(f)));
+        let mut lens = lens.lock().unwrap().clone();
+        lens.sort();
         assert_eq!(
-            *lens.lock().unwrap(),
+            lens,
             vec![
                 (
                     A.start - FINAL_LEAD,
@@ -1080,7 +1107,7 @@ mod tests {
     #[test]
     fn a_chunk_over_the_limit_joins_its_segments_and_the_others_still_decode_whole() {
         let c1 = Segment {
-            start: 5 * S / 2,
+            start: 12 * S / 5,
             end: 3 * S,
         };
         // Still open when the recording stops.
@@ -1089,19 +1116,17 @@ mod tests {
             end: 5 * S,
         };
         let cfg = SessionConfig {
-            final_full_max: END - c1.start - 1,
+            final_full_max: END - (c1.start - FINAL_LEAD) - 1,
             ..split_at(c1.start - A.end)
         };
         assert!(c2.start - c1.end < cfg.final_split_silence);
-        assert!(A.end - A.start <= cfg.final_full_max);
+        assert!(A.end + FINAL_TRAIL - (A.start - FINAL_LEAD) <= cfg.final_full_max);
         let run = speak_and_stop_with(cfg, vec![A, c1, c2], never, None);
-        assert_eq!(
-            run.final_spans,
-            vec![
-                (A.start - FINAL_LEAD, A.end + FINAL_TRAIL),
-                (c2.start - PAD, END)
-            ]
+        assert!(
+            run.all_spans
+                .contains(&(A.start - FINAL_LEAD, A.end + FINAL_TRAIL))
         );
+        assert_eq!(run.final_spans.last(), Some(&(c2.start - PAD, END)));
         assert_eq!(
             finals(&run.after_stop),
             vec![
@@ -1112,64 +1137,161 @@ mod tests {
         );
     }
 
+    fn wait_for(what: &str, mut done: impl FnMut() -> bool) {
+        let start = std::time::Instant::now();
+        while !done() {
+            assert!(start.elapsed().as_secs() < 10, "timed out: {what}");
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+
+    fn session_with_final(cfg: SessionConfig, vad: FakeVad, f: Arc<dyn Recognizer>) -> Session {
+        let (main, _) = span_rec(never);
+        Session::new(cfg, main, Box::new(vad), Arc::new(PostProcessor::empty()))
+            .with_final_recognizer(Some(f))
+    }
+
     #[test]
-    fn the_latest_chunks_share_the_whole_decode_limit() {
+    fn a_chunk_is_decoded_during_the_recording_once_a_split_silence_follows() {
+        let (f, spans) = tagged_span_rec("F", never);
+        let vad = FakeVad::new(vec![A, B], S / 4);
+        let mut s = session_with_final(split_at(GAP), vad, f);
+        let closed = A.end + GAP;
+        for chunk in positions(0..closed - 1).chunks(320) {
+            s.push(chunk);
+        }
+        assert!(spans.lock().unwrap().is_empty());
+        s.push(&positions(closed - 1..closed));
+        let decoded = (A.start - FINAL_LEAD, A.end + FINAL_TRAIL);
+        wait_for("early decode", || *spans.lock().unwrap() == [decoded]);
+        s.push(&positions(closed..END));
+        s.end_of_audio();
+        assert_eq!(
+            *spans.lock().unwrap(),
+            vec![decoded, (B.start - FINAL_LEAD, END)]
+        );
+    }
+
+    #[test]
+    fn a_pause_before_the_stop_leaves_nothing_to_decode() {
+        let (f, spans) = tagged_span_rec("F", never);
+        let mut s = session_with_final(split_at(GAP), FakeVad::new(vec![A], S / 4), f);
+        s.push(&positions(0..SPOKEN));
+        wait_for("early decode", || spans.lock().unwrap().len() == 1);
+        let ev = s.end_of_audio();
+        let decoded = (A.start - FINAL_LEAD, A.end + FINAL_TRAIL);
+        assert_eq!(*spans.lock().unwrap(), vec![decoded]);
+        assert_eq!(
+            finals(&ev),
+            vec![format!("F{}", sentence(decoded.0, decoded.1))]
+        );
+    }
+
+    #[test]
+    fn speech_dated_back_into_the_silence_joins_the_chunk() {
+        let (f, spans) = tagged_span_rec("F", never);
+        let split = GAP + S / 8;
+        let vad = FakeVad::new(vec![A, B], S / 4).detecting_after(S / 4);
+        let mut s = session_with_final(split_at(split), vad, f);
+        for chunk in positions(0..END).chunks(320) {
+            s.push(chunk);
+        }
+        wait_for("early decode", || spans.lock().unwrap().len() == 1);
+        assert_eq!(
+            finals(&s.end_of_audio()),
+            vec![format!("F{}", sentence(A.start - FINAL_LEAD, END))]
+        );
+    }
+
+    #[test]
+    fn chunks_not_started_during_the_recording_share_the_limit_latest_first() {
         let c1 = Segment {
             start: 5 * S / 2,
             end: 3 * S,
         };
         // Still open when the recording stops.
         let c2 = Segment {
-            start: 7 * S / 2,
+            start: 4 * S,
             end: 5 * S,
         };
-        let spans = [A.end - A.start, c1.end - c1.start, END - c2.start];
-        let latest_two = spans[1] + spans[2];
-        assert!(spans.iter().all(|&n| n < latest_two), "each fits alone");
+        let len = |s: Segment, end: usize| end - (s.start - FINAL_LEAD);
+        let first = len(A, A.end + FINAL_TRAIL);
+        let last = len(c2, END);
+        // All audio in one push: only the chunk before the open one starts early.
         let run = |final_full_max| {
+            let (r, _) = span_rec(never);
             let cfg = SessionConfig {
                 final_full_max,
-                ..split_at(c2.start - c1.end)
+                ..split_at(S)
             };
-            speak_and_stop_with(cfg, vec![A, c1, c2], never, None)
+            let vad = Box::new(FakeVad::new(vec![A, c1, c2], S / 4));
+            let mut s = Session::new(cfg, r, vad, Arc::new(PostProcessor::empty()));
+            s.push(&positions(0..END));
+            finals(&s.end_of_audio())
         };
-        let whole = |s: Segment| sentence(s.start - FINAL_LEAD, s.end + FINAL_TRAIL);
-        let joined = |s: Segment| sentence(s.start - PAD, s.end + PAD);
-        let last = sentence(c2.start - FINAL_LEAD, END);
+        let rest = sentence(c1.start - FINAL_LEAD, c1.end + FINAL_TRAIL)
+            + &sentence(c2.start - FINAL_LEAD, END);
+        assert_eq!(
+            run(first + last),
+            vec![sentence(A.start - FINAL_LEAD, A.end + FINAL_TRAIL) + &rest]
+        );
+        assert_eq!(
+            run(first + last - 1),
+            vec![sentence(A.start - PAD, A.end + PAD) + &rest]
+        );
+    }
 
-        let fits_all = run(spans.iter().sum());
-        assert_eq!(
-            fits_all.final_spans,
-            vec![
-                (A.start - FINAL_LEAD, A.end + FINAL_TRAIL),
-                (c1.start - FINAL_LEAD, c1.end + FINAL_TRAIL),
-                (c2.start - FINAL_LEAD, END)
-            ]
-        );
-        assert_eq!(
-            finals(&fits_all.after_stop),
-            vec![whole(A) + &whole(c1) + &last]
-        );
+    struct Limited(Arc<FakeRecognizer>, usize);
 
-        let fits_two = run(latest_two + spans[0] - 1);
-        assert_eq!(
-            fits_two.final_spans,
-            vec![
-                (c1.start - FINAL_LEAD, c1.end + FINAL_TRAIL),
-                (c2.start - FINAL_LEAD, END)
-            ]
-        );
-        assert_eq!(
-            finals(&fits_two.after_stop),
-            vec![joined(A) + &whole(c1) + &last]
-        );
+    impl Recognizer for Limited {
+        fn decode(&self, samples: &[f32]) -> Result<String, RecognizerError> {
+            self.0.decode(samples)
+        }
 
-        let fits_last = run(latest_two - 1);
-        assert_eq!(fits_last.final_spans, vec![(c2.start - FINAL_LEAD, END)]);
-        assert_eq!(
-            finals(&fits_last.after_stop),
-            vec![joined(A) + &joined(c1) + &last]
-        );
+        fn max_samples(&self) -> usize {
+            self.1
+        }
+    }
+
+    #[test]
+    fn a_chunk_longer_than_the_final_recognizer_takes_joins_its_segments() {
+        let len = END - (A.start - FINAL_LEAD) + FINAL_SILENCE;
+        for (max, calls) in [(len, 1), (len - 1, 0)] {
+            let (f, _) = tagged_span_rec("F", never);
+            speak_and_stop_with(
+                cfg(),
+                vec![A, B],
+                never,
+                Some(Arc::new(Limited(f.clone(), max))),
+            );
+            assert_eq!(f.calls(), calls, "max {max}");
+        }
+    }
+
+    #[test]
+    fn a_cancelled_session_does_not_start_queued_decodes() {
+        let (started, on_start) = crossbeam_channel::unbounded();
+        let (go, gate) = crossbeam_channel::unbounded::<()>();
+        let f = Arc::new(FakeRecognizer::new(move |_| {
+            let _ = started.send(());
+            let _ = gate.recv();
+            Ok(String::new())
+        }));
+        let c = Segment {
+            start: 5 * S / 2,
+            end: 3 * S,
+        };
+        let vad = FakeVad::new(vec![A, c], S / 4);
+        let mut s = session_with_final(split_at(S / 2), vad, f.clone());
+        for chunk in positions(0..SPOKEN).chunks(320) {
+            s.push(chunk);
+        }
+        on_start.recv().unwrap();
+        s.cancel();
+        drop(s);
+        drop(go);
+        wait_for("worker exit", || Arc::strong_count(&f) == 1);
+        assert_eq!(f.calls(), 1);
     }
 
     #[test]

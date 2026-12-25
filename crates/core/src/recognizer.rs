@@ -14,9 +14,18 @@ pub enum RecognizerError {
 
 pub trait Recognizer: Send + Sync {
     fn decode(&self, samples: &[f32]) -> Result<String, RecognizerError>;
+
+    /// The longest audio one decode takes.
+    fn max_samples(&self) -> usize {
+        usize::MAX
+    }
 }
 
+/// Cohere Transcribe's encoder takes about 35 s.
+const COHERE_MAX_SAMPLES: usize = 35 * SAMPLE_RATE as usize;
+
 pub struct SherpaOffline {
+    max_samples: usize,
     inner: sherpa_onnx::OfflineRecognizer,
 }
 
@@ -80,11 +89,19 @@ impl SherpaOffline {
         let inner = sherpa_onnx::OfflineRecognizer::create(&c).ok_or_else(|| {
             RecognizerError::Model(format!("sherpa-onnx could not load {}", entry.id))
         })?;
-        Ok(Self { inner })
+        let max_samples = match entry.kind.as_str() {
+            "cohere" => COHERE_MAX_SAMPLES,
+            _ => usize::MAX,
+        };
+        Ok(Self { max_samples, inner })
     }
 }
 
 impl Recognizer for SherpaOffline {
+    fn max_samples(&self) -> usize {
+        self.max_samples
+    }
+
     fn decode(&self, samples: &[f32]) -> Result<String, RecognizerError> {
         if samples.is_empty() {
             return Ok(String::new());

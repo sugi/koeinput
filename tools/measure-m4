@@ -60,10 +60,15 @@ MODES = {
     "load-split800": ({"final_split_silence_ms": 800}, 8, True, False),
     "cohere2": ({"final_model": "cohere-transcribe-2"}, 8, False, False),
 }
+# Fed at recording speed, so chunks closed by a pause are decoded while the recording goes on.
+LIVE = {"split1000-live": "split1000", "cohere2-live": "cohere2"}
+MODES.update({live: MODES[name] for live, name in LIVE.items()})
+MODES["cohere2-live-load"] = (*MODES["cohere2"][:2], True, False)
+LIVE["cohere2-live-load"] = "cohere2"
 NEEDS = {name: keys["final_model"] for name, (keys, *_) in MODES.items() if "final_model" in keys}
 
 PARTIAL = re.compile(r"^  \[(\d+\.\d+) s\] (.*)$")
-STATS = re.compile(r"^  audio (\d+\.\d+) s, final (\d+\.\d+) s after end of audio$")
+STATS = re.compile(r"^  audio (\d+\.\d+) s, final (\d+\.\d+) s after end of audio(?:, slowest update (\d+\.\d+) s)?$")
 TAGS = re.compile(r"<asr_text>|\[BLANK_AUDIO\]", re.I)
 
 
@@ -278,7 +283,7 @@ def run_mode(name, args, items, fillers, load):
     proc = None
     try:
         with open(raw / f"{name}.stderr", "w") as err:
-            proc = subprocess.Popen([str(args.bin), "transcribe", "--partials", *paths], env=env,
+            proc = subprocess.Popen([str(args.bin), "transcribe", "--partials", *(["--realtime"] if name in LIVE else []), *paths], env=env,
                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=err,
                                     text=True, encoding="utf-8")
             rows, cur, last_text = [], None, None
@@ -292,7 +297,8 @@ def run_mode(name, args, items, fillers, load):
                 if cur is None:
                     continue
                 if m := STATS.match(line):
-                    cur.update(text=last_text or "", audio_s=float(m[1]), final_s=float(m[2]))
+                    cur.update(text=last_text or "", audio_s=float(m[1]), final_s=float(m[2]),
+                               slowest_s=float(m[3]) if m[3] else None)
                     rows.append(cur)
                     cur = None
                 elif m := PARTIAL.match(line):
@@ -361,10 +367,12 @@ def score(rows, refs):
             if abs(b["t"] - a["t"] - TICK_S) < CHUNK_EPS:
                 intervals.append(max(TICK_S, b["wall"] - a["wall"]))
     free = [i for i in rows if kind(i) == "free"]
+    slowest = [rows[i]["slowest_s"] for i in speech if rows[i].get("slowest_s") is not None]
     return dict(
         **term_scores(rows, refs, script),
         cer=cer_with_ci(pairs), n_script=len(script), n_speech=len(speech),
         inner=inner, mid=mid, mid_items=mid_items, ends_found=ends_found, ends_total=ends_total,
+        slowest_p90=pctl(slowest, 90), slowest_max=max(slowest, default=None),
         final_p50=pctl(finals, 50), final_p90=pctl(finals, 90), final_max=max(finals, default=None),
         interval_p50=pctl(intervals, 50), interval_p90=pctl(intervals, 90), n_intervals=len(intervals),
         free_inner=sum(inner_periods(rows[i]["text"]) for i in free), n_free=len(free),
@@ -482,6 +490,17 @@ def summary(out, refs, fillers):
         L.append(f"| {name} | {m['threads']} | {'yes' if m['load'] else 'no'} | {f2(s['final_p50'], ' s')} | "
                  f"{f2(s['final_p90'], ' s')} | {f2(s['final_max'], ' s')} | {f2(s['interval_p50'], ' s')} | "
                  f"{f2(s['interval_p90'], ' s')} | {cer} |")
+    live = [name for name in LIVE if name in scores]
+    if live:
+        L += ["", "## At recording speed", "",
+              "Slowest update: the longest time one push of audio took, per item. The text is not updated meanwhile.", "",
+              "| Mode | load | final p50 | final p90 | final max | slowest update p90 | slowest update max |",
+              "|---|---|---|---|---|---|---|"]
+        for name in live:
+            s = scores[name]
+            L.append(f"| {name} | {'yes' if metas[name]['load'] else 'no'} | {f2(s['final_p50'], ' s')} | "
+                     f"{f2(s['final_p90'], ' s')} | {f2(s['final_max'], ' s')} | {f2(s['slowest_p90'], ' s')} | "
+                     f"{f2(s['slowest_max'], ' s')} |")
     for marked_name, plain_name in (("fillers-whole", "whole"), ("fillers-cohere", "cohere")):
         marked, _ = load_rows(out, marked_name)
         if not marked:

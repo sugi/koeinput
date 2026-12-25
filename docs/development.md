@@ -94,8 +94,9 @@ The install checks every file against the catalog and copies it. Your files stay
 ## Final text
 
 The final text is decoded per chunk. The VAD segments are grouped into chunks: a gap of at least `final_split_silence_ms` (default 1000) between two segments starts a new chunk, and `0` never splits.
-Each chunk is decoded again as one piece, with 0.3 s of audio before it, 0.5 s after it and 0.5 s of added silence, because models drop words at the edge of the audio ([final-accuracy-results.md](final-accuracy-results.md)). The session closes it with `。`, or `？` after a polite question ending, unless the model already ended it with punctuation. Dictionary, fillers and punctuation rules run per chunk.
-`final_full_max_ms` (default 30000, so 30 s) is a total budget for these decodes in one utterance. The latest chunks use it first. A chunk that does not fit in what is left joins the texts of its VAD segments instead, as the partial text does.
+Each chunk is decoded again as one piece, with 0.3 s of audio before it, 0.8 s after it and 0.5 s of added silence, because models drop words at the edge of the audio ([final-accuracy-results.md](final-accuracy-results.md)). The session closes it with `。`, or `？` after a polite question ending, unless the model already ended it with punctuation. Dictionary, fillers and punctuation rules run per chunk.
+A chunk is decoded as soon as the pause after it is long enough, while the recording goes on. This runs on its own thread, so the partial text keeps coming. When you stop, usually only the last chunk is left to decode. If speech turns out to have started inside that pause, the early result is dropped and the longer chunk is decoded at the end.
+`final_full_max_ms` (default 30000, so 30 s) limits two things: the length of one chunk with its margins, and the total audio that may still have to be decoded after you stop. The latest chunks use that total first. A chunk over the limit joins the texts of its VAD segments instead, as the partial text does.
 `final_full_max_ms = 0` in `~/.config/koeinput/config.toml` always joins the segments.
 The measurements behind the defaults are in [m4-results.md](m4-results.md) and [punctuation-results.md](punctuation-results.md).
 
@@ -111,10 +112,10 @@ koeinput model use --final none     # back to one model
 ```
 
 - `cohere-transcribe-2` is Cohere Transcribe 2.0, a download of about 2.1 GB from Hugging Face. The older `cohere-transcribe` (03-2026) stays in the catalog.
-- According to its model page, `cohere-transcribe-2` takes at most about 35 s of audio per call. The default `final_full_max_ms` of 30 s stays below that. Keep it below 35 s with this model.
+- `cohere-transcribe-2` takes at most about 35 s of audio per call, according to its model page. A chunk that would be longer, silence included, joins the segment texts, whatever `final_full_max_ms` says.
 - `model use --final` writes `final_model` into the config file. It installs nothing, and it refuses the main model.
 - The daemon loads the final-stage model after the main model. Dictation works as soon as the main model is loaded; until the second model is loaded too, the main model decodes the final text.
-- The final-stage model decodes only whole chunks. Over the `final_full_max_ms` budget, the main model's segment texts are joined, because decoding every segment again with the slow model would delay the final text by seconds. With `final_full_max_ms = 0` the daemon does not load it at all.
+- The final-stage model decodes only whole chunks. Over the `final_full_max_ms` limit, the main model's segment texts are joined, because decoding every segment again with the slow model would delay the final text by seconds. With `final_full_max_ms = 0` the daemon does not load it at all.
 - If it fails to load, the daemon logs the error to the journal and works with the main model only.
 - `koeinput status` prints a `final model:` line with `ready`, or `not loaded yet or failed` and a pointer to the journal. `model list` marks it with `final model`.
 

@@ -36,6 +36,7 @@ pub struct FakeVad {
     fed: usize,
     returned: usize,
     always: bool,
+    detect_after: usize,
 }
 
 impl FakeVad {
@@ -46,6 +47,7 @@ impl FakeVad {
             fed: 0,
             returned: 0,
             always: false,
+            detect_after: 0,
         }
     }
     pub fn always_speech() -> Self {
@@ -55,7 +57,13 @@ impl FakeVad {
             fed: 0,
             returned: 0,
             always: true,
+            detect_after: 0,
         }
+    }
+    /// Reports a segment only once `n` samples of it arrived, dated back to its start.
+    pub fn detecting_after(mut self, n: usize) -> Self {
+        self.detect_after = n;
+        self
     }
 }
 
@@ -81,7 +89,7 @@ impl Vad for FakeVad {
         }
         self.segments
             .get(self.returned)
-            .filter(|s| s.start < self.fed)
+            .filter(|s| s.start + self.detect_after < self.fed)
             .map(|s| s.start)
     }
     fn finish(&mut self) -> Vec<Segment> {

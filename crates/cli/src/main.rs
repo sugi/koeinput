@@ -24,6 +24,9 @@ enum Cmd {
         /// Also print partial results while transcribing.
         #[arg(long)]
         partials: bool,
+        /// Feed the audio at the speed it was recorded, as the daemon receives it.
+        #[arg(long)]
+        realtime: bool,
         /// WAV files to transcribe.
         #[arg(required = true)]
         files: Vec<PathBuf>,
@@ -102,7 +105,11 @@ fn main() -> std::process::ExitCode {
     let result = match cli.cmd {
         Cmd::Listen => listen::run(),
         Cmd::Status => listen::status(&paths),
-        Cmd::Transcribe { partials, files } => transcribe::run(&paths, partials, &files),
+        Cmd::Transcribe {
+            partials,
+            realtime,
+            files,
+        } => transcribe::run(&paths, transcribe::Options { partials, realtime }, &files),
         Cmd::Dict { cmd } => match cmd {
             DictCmd::Add { wrong, right } => dict_cmd::add(&paths, &wrong, &right),
             DictCmd::Remove { wrong } => dict_cmd::remove(&paths, &wrong),
@@ -141,8 +148,8 @@ Dictate through the daemon: Enter starts, Enter stops, Ctrl\-C cancels.
 \fBstatus\fR
 Show the daemon's status.
 .TP
-\fBtranscribe\fR [\fB\-\-partials\fR] \fIFILE\fR...
-Transcribe WAV files in\-process, without the daemon. \fB\-\-partials\fR also prints partial results.
+\fBtranscribe\fR [\fB\-\-partials\fR] [\fB\-\-realtime\fR] \fIFILE\fR...
+Transcribe WAV files in\-process, without the daemon. \fB\-\-partials\fR also prints partial results. \fB\-\-realtime\fR feeds the audio at the speed it was recorded, so the times match a dictation; without it, the audio is fed as fast as it is decoded.
 .TP
 \fBmodel list\fR
 List the catalog and which models are installed.
