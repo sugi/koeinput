@@ -229,7 +229,7 @@ They are built for amd64 only. Everything runs in podman containers. Each format
 
 | Target | Build and test | Output |
 |---|---|---|
-| Debian 13, Debian testing and unstable, Ubuntu 24.04, Ubuntu 26.04 | `scripts/build-deb <dist>`, `scripts/test-deb <dist>` with `trixie`, `forky`, `noble` or `resolute`; `scripts/test-deb sid` tests the forky packages on sid | `target/deb/<dist>/` |
+| Debian 13, Debian testing and unstable, Ubuntu 24.04, Ubuntu 26.04 | `scripts/build-deb`, one build for all of them; `scripts/test-deb <dist>` with `trixie`, `forky`, `sid`, `noble` or `resolute` | `target/deb/out/` |
 | Fedora 44 | `scripts/build-rpm fedora44`, `scripts/test-rpm fedora44` | `target/rpm/fedora44/` |
 | Arch Linux | `scripts/build-arch`, `scripts/test-arch` | `target/arch/` |
 
@@ -252,7 +252,7 @@ The files in the main tarball come from HEAD, so commit them before you build. E
 
 ```sh
 rm target/deb/koeinput_0.1.0.orig*
-scripts/build-deb forky
+scripts/build-deb
 ```
 
 make-orig needs a clean work tree, so commit or set aside the packaging changes first.
@@ -280,8 +280,7 @@ The package build then runs without network. It:
 
 Each format also builds packages with debug symbols:
 
-- Debian: `koeinput-dbgsym` and `fcitx5-koeinput-dbgsym` (`.deb`);
-- Ubuntu: the same packages, named `*.ddeb`;
+- Debian and Ubuntu: `koeinput-dbgsym` and `fcitx5-koeinput-dbgsym`. The build runs on Ubuntu, which names these files `*.ddeb`; dpkg installs them on Debian too;
 - Fedora: `koeinput-debuginfo`, `fcitx5-koeinput-debuginfo` and `koeinput-debugsource`;
 - Arch: `koeinput-debug`.
 
@@ -303,7 +302,7 @@ They are for local debugging. A release uploads only the two user packages per t
 
 Each test script writes a short format file for `scripts/lib/install-checks.sh` with what differs between the formats: the package files, the paths (the daemon, the addon directory, the documentation and license files), the package manager commands, and the checks that only that format has. The comment at the top of `scripts/lib/install-checks.sh` lists the names. To add a check for all formats, add it to `scripts/lib/install-checks.sh`.
 
-A failed check prints `FAIL:` and stops the test, and the test script exits with status 1. If fcitx5 cannot run without a display, the test prints a warning and still runs the other checks. `podman run --init` does not work here (no catatonit), so the test runs its own PID 1, which passes signals on and stops a test that hangs. The output also goes to `test.log` in the output directory.
+A failed check prints `FAIL:` and stops the test, and the test script exits with status 1. If fcitx5 cannot run without a display, the test prints a warning and still runs the other checks. `podman run --init` does not work here (no catatonit), so the test runs its own PID 1, which passes signals on and stops a test that hangs. The output also goes to `test.log` in the output directory (`test-<dist>.log` for Debian and Ubuntu).
 
 ### Crates and debian/copyright
 
@@ -319,42 +318,39 @@ After a change of `Cargo.lock`, run `scripts/gen-copyright` and read the diff of
 
 ## Debian packages
 
-`debian/` builds the packages for Debian 13 (trixie), Debian testing (forky), Ubuntu 24.04 (noble) and Ubuntu 26.04 (resolute), all from the same directory. The forky packages are also the packages for Debian unstable (sid). See [Packages](#packages) for what all formats share.
+`debian/` builds one set of packages for Debian 13 (trixie), testing (forky) and unstable (sid), and for Ubuntu 24.04 (noble) and 26.04 (resolute). See [Packages](#packages) for what all formats share.
 
 ```sh
-scripts/build-deb forky        # or trixie, noble, resolute
-scripts/test-deb forky
-scripts/test-deb sid           # the forky packages on sid
+scripts/build-deb
+scripts/test-deb trixie        # or forky, sid, noble, resolute
 ```
 
-Build the packages for each release on its own: they depend on the library versions of the release they were built on. For example, a forky build needs glibc 2.43, because it links float functions of libm such as `asinf` at the symbol version `GLIBC_2.43`, and Debian 13 has glibc 2.41. A 26.04 build needs fcitx5 5.1.19 or newer.
+The build runs on Ubuntu 24.04, the oldest of these systems. Packages depend on the library versions of the system they were built on, and they install on that system and on newer ones. A build on a newer system does not work on an older one: a forky build, for example, needs glibc 2.43, and Debian 13 has 2.41.
+The packages can fail on a newer system when it has a library with a new soname. The install tests and the weekly run of `apt-check.yml` find that.
 
-sid has no build of its own. Its libraries are as new as those of testing or newer, so the forky packages install there. They can fail only while sid has a library with a new soname that has not reached testing yet.
-
-- `scripts/build-deb trixie|forky|noble|resolute` builds the source and binary packages without network in the image from `packaging/containers/deb-<dist>.Containerfile`, then runs lintian. The packages, the source package, `build.log` and `lintian.txt` go to `target/deb/<dist>/`.
+- `scripts/build-deb` builds the source and binary packages without network in the image from `packaging/containers/deb.Containerfile`, then runs lintian. The packages, the source package, `build.log` and `lintian.txt` go to `target/deb/out/`.
   - It runs the [checks in every build](#checks-in-every-build).
   - Files outside `debian/` come from HEAD through the orig tarball, so commit them first. `debian/` comes from the work tree, so you can try packaging changes before you commit them.
-  - Rust comes from the distribution. The workspace needs 1.89:
-    - Debian 13 has rustc 1.85, so the trixie image takes Rust from trixie-backports;
-    - Ubuntu 24.04 has rustc 1.75, so the noble image installs `rustc-1.91` and `cargo-1.91` (noble-updates). They install to `/usr/lib/rust-1.91/bin`, which `debian/rules` puts first in `PATH` when it exists. `debian/control` accepts either `rustc (>= 1.89)` or `rustc-1.91` (and the same for cargo);
-    - Debian forky and Ubuntu 26.04 have new enough Rust.
+  - Rust comes from the distribution. The workspace needs 1.89, and Ubuntu 24.04 has 1.75 by default, so the image installs `rustc-1.91` and `cargo-1.91` (noble-updates). They install to `/usr/lib/rust-1.91/bin`, which `debian/rules` puts first in `PATH` when it exists. `debian/control` accepts either `rustc (>= 1.89)` or `rustc-1.91` (and the same for cargo). `debian/rules` stops with a message when `rustc` is older than 1.89.
+  - The version is the one in `debian/changelog`, without a suffix for the system. The apt repository has one index for all systems, so there is only one version in it.
+  - The [debug packages](#debug-packages) go to `target/deb/out/` too.
+  - lintian must report no errors and no warnings. The script turns off a few checks, for example the search for spelling errors in binaries; its comments give the reasons.
+- `scripts/test-deb <dist>` runs the [install tests](#install-tests) in a fresh container: `debian:<dist>`, `ubuntu:24.04` or `ubuntu:26.04`. The Ubuntu container images leave out man pages, translations and most documentation, and replace `man` with a stub. The script undoes this first, so the files are installed as on a normal Ubuntu system. The output is also saved in `target/deb/out/test-<dist>.log`.
 
-    `debian/rules` stops with a message when `rustc` is older than 1.89.
-  - The trixie and Ubuntu builds get their own version: in the container, before the package build, the script adds a local entry to `debian/changelog` with `dch --local ~<dist> --distribution <dist>`. The packages are then `0.1.0-1~trixie1`, `0.1.0-1~noble1` and `0.1.0-1~resolute1`. The entry is dated one second after the committed top entry, so the build date does not depend on when it runs, and the entry is newer than the one below it, as lintian wants. The committed `debian/changelog` does not change, and the forky build keeps `0.1.0-1`.
+### apt repository
 
-    So every Debian and Ubuntu target has its own file names. `~` sorts before the end of the version, so `0.1.0-1~trixie1` is older than `0.1.0-1`: after an upgrade from Debian 13 to forky, apt replaces the trixie build with the forky build of the same KoeInput version.
+The latest GitHub release is also the apt repository. [release.md](release.md#the-apt-repository) describes the URL and the key. Three scripts belong to it:
 
-    These builds print `dpkg-genchanges: warning: the current version (0.1.0-1~<dist>1) is earlier than the previous one (0.1.0-1)`. This is expected: the local `~<dist>1` entry sits above `-1` on purpose, and `~` sorts before the end of the version.
-  - The [debug packages](#debug-packages) go to `target/deb/<dist>/` too.
-  - lintian must report no errors and no warnings. Ubuntu 24.04 has an older lintian (2.117), which reports other spelling errors in the binaries than the newer versions that `debian/koeinput.lintian-overrides` was written for. So the noble build skips the `spelling-error-in-binary` check; the comment in `scripts/build-deb` gives the details. The 26.04 lintian output shows the experimental tag `X: spelling-error-in-binary wtH`: the word is bytes of machine code. It has no override, because the override would be unused on Debian, and it does not fail the build.
-- `scripts/test-deb trixie|forky|sid|noble|resolute` runs the [install tests](#install-tests) in a fresh container: `debian:<dist>`, `ubuntu:24.04` or `ubuntu:26.04`. The Ubuntu container images leave out man pages, translations and most documentation, and replace `man` with a stub. The script undoes this first, so the files are installed as on a normal Ubuntu system. The output is also saved in `target/deb/<dist>/test.log`. `sid` installs the packages from `target/deb/forky/` in `debian:sid` and saves the output in `target/deb/forky/test-sid.log`.
+- `scripts/make-apt-index FOLDER [PUBLIC_KEY]` adds `Packages`, `InRelease` and `koeinput.asc` to a folder with the two `.deb` files. It reads the secret key from the environment variable `APT_SIGNING_KEY` and needs `apt-utils`, `gpg` and `gpgv`. It stops when the folder does not hold exactly the two packages in one version, or when the secret key does not belong to PUBLIC_KEY (default: `packaging/apt/koeinput.asc`).
+- `scripts/test-apt <dist> [FOLDER]` runs the apt commands of `README.md` in a fresh container and checks what they installed. It takes the first `sh` block of the section "Debian and Ubuntu", so the README must keep that heading. Without FOLDER it installs from the published release.
+- `scripts/test-make-apt-index` tests both scripts with throwaway keys and small stand-in packages. It needs neither the real key nor a package build.
 
 ### New version
 
 1. Raise `version` in `Cargo.toml` and the `koeinput-dbus-api` version in `crates/cli/Cargo.toml` and `crates/daemon/Cargo.toml`. Then update the lock file: `scripts/dev cargo update --workspace`.
 2. Raise `VERSION` in `project()` in `addon/CMakeLists.txt`.
 3. Add an entry at the top of `debian/changelog` (version `X.Y.Z-1`) in the same format as the existing one.
-4. Commit, then run `scripts/build-deb` and `scripts/test-deb` for each distribution.
+4. Commit, then run `scripts/build-deb`, and `scripts/test-deb` for each system.
 
 ### New sherpa-onnx pin
 
@@ -364,7 +360,6 @@ After the steps in [sherpa-onnx libraries](#sherpa-onnx-libraries), the package 
 2. Update the `SHERPA` and `REPO_LICENSE_FILES` tables in `scripts/gen-copyright`: versions, components, copyright holders and the Eigen source URLs. Update the ONNX Runtime notices file name in `debian/koeinput.docs`.
 3. Run `scripts/gen-copyright`. It stops with a message when a table names a file or crate that no longer exists.
 4. Build with a new upstream version, because the sherpa-onnx tarball changes.
-5. Check `debian/koeinput.lintian-overrides`. It lists spelling errors inside the prebuilt libraries; lintian reports overrides that are no longer used.
 
 ## RPM
 
@@ -428,7 +423,7 @@ For a new version, set `pkgver` in the PKGBUILD to the new upstream version and 
 
 ## CI
 
-GitHub Actions runs the two workflows in `.github/workflows/` on `ubuntu-24.04` runners, which have rootless podman.
+GitHub Actions runs the three workflows in `.github/workflows/` on `ubuntu-24.04` runners, which have rootless podman.
 The workflows call the scripts of this repository and use the same images, so you can run every step with the same command on your machine.
 
 `ci.yml` runs on every push to a branch and on pull requests. Its jobs:
@@ -438,6 +433,7 @@ The workflows call the scripts of this repository and use the same images, so yo
 - **No GPL code in a release build**: a release build and `scripts/check-no-gpl` on both binaries. It is a job of its own because the release build shares no compiled code with the dev builds, so the two run at the same time.
 - **Rust version in Cargo.toml**: `cargo check` with the `rust-version` of `Cargo.toml` (1.89). rustup in the dev image installs that toolchain for the run.
 - **fcitx5 addon**: `scripts/addon test` in the Debian 13 and the Debian 12 image.
+- **apt index**: `scripts/test-make-apt-index`. It needs none of the dev images, so it does not wait for the Image job.
 
 The same checks on your machine:
 
@@ -452,16 +448,19 @@ scripts/dev scripts/check-no-gpl target/release/koeinput target/release/koeinput
 scripts/dev sh -c 'rustup toolchain install 1.89 --profile minimal && cargo +1.89 check --workspace --all-targets'
 scripts/addon test
 KOEINPUT_DEV_IMAGE=bookworm scripts/addon test
+scripts/test-make-apt-index
 ```
 
 `scripts/dev` removes its container after each command, so the 1.89 line downloads the toolchain each time.
 
-`release.yml` builds the orig tarballs and the packages of all six targets, and makes a draft release on a tag. [release.md](release.md) describes it. To run it without a tag, start it by hand and download the packages (this needs `release.yml` on `main`):
+`release.yml` builds the orig tarballs and the packages, tests them on every system, and on a tag signs the apt index and makes a draft release. [release.md](release.md) describes it. To run it without a tag, start it by hand and download the packages (this needs `release.yml` on `main`):
 
 ```sh
 gh workflow run release.yml --ref <branch>
 gh run download <run-id>
 ```
+
+`apt-check.yml` runs `scripts/test-apt` on all five Debian and Ubuntu systems against the published release: when a release is published, every week, and by hand. Before the first release it does nothing.
 
 The workflows cache two things:
 
@@ -471,7 +470,7 @@ The workflows cache two things:
 Not cached:
 
 - `target/`: a full build is about 3.5 GB, and a runner has about 14 GB of free disk;
-- the package build images (`deb-*`, `rpm-fedora44`, `arch`): about 2 to 3 GB each. Together they would fill most of the 10 GB cache of the repository, and only release builds use them.
+- the package build images (`deb`, `rpm-fedora44`, `arch`): about 2 to 3 GB each. Together they would fill most of the 10 GB cache of the repository, and only release builds use them.
 
 A run on a branch can use the caches of `main` and of its own branch. A run on a tag can use the caches of `main`.
 
@@ -480,22 +479,20 @@ A run on a branch can use the caches of `main` and of its own branch. A run on a
 Build and test the packages in the dev container first:
 
 ```sh
-scripts/build-deb forky
+scripts/build-deb
 scripts/test-deb forky
 ```
 
 Then, in a terminal on the host, in the repository directory (`~/works/git/nemui/koeinput`):
 
-0. Run `sudo apt update && sudo apt upgrade` first: the forky build needs the current libc6 and fcitx5. On Debian 13, use the trixie build instead (`target/deb/trixie/`, version `0.1.0-1~trixie1`).
-
 1. If you started `koeinput-daemon` by hand in the dev container, stop it in that shell (Ctrl-C), or run `pkill -x koeinput-daemon`. While it runs, it holds the D-Bus name and the installed daemon cannot start.
 2. Install the two packages:
 
    ```sh
-   sudo apt install ./target/deb/forky/koeinput_0.1.0-1_amd64.deb ./target/deb/forky/fcitx5-koeinput_0.1.0-1_amd64.deb
+   sudo apt install ./target/deb/out/koeinput_0.1.0-1_amd64.deb ./target/deb/out/fcitx5-koeinput_0.1.0-1_amd64.deb
    ```
 
-   apt may say that the download is performed unsandboxed as root. That is harmless for local files. The `-dbgsym` packages in the same directory hold debug symbols; install them only if you need backtraces.
+   apt may say that the download is performed unsandboxed as root. That is harmless for local files. The `-dbgsym` packages (`.ddeb`) in the same directory hold debug symbols; install them only if you need backtraces.
 3. Install the model once. To use the archive downloaded in the model spike:
 
    ```sh
@@ -521,14 +518,14 @@ Then go through the [host check](#host-check).
 Nothing restarts by itself after an upgrade. Install the new packages the same way as in step 2. Unreleased builds keep the same version, and apt reports "already the newest version" and installs nothing for the same version, so add `--reinstall`:
 
 ```sh
-sudo apt install --reinstall ./target/deb/forky/koeinput_0.1.0-1_amd64.deb ./target/deb/forky/fcitx5-koeinput_0.1.0-1_amd64.deb
+sudo apt install --reinstall ./target/deb/out/koeinput_0.1.0-1_amd64.deb ./target/deb/out/fcitx5-koeinput_0.1.0-1_amd64.deb
 systemctl --user restart koeinput
 ```
 
 For a released version with a new number, the command is the same without `--reinstall`:
 
 ```sh
-sudo apt install ./target/deb/forky/koeinput_<version>_amd64.deb ./target/deb/forky/fcitx5-koeinput_<version>_amd64.deb
+sudo apt install ./target/deb/out/koeinput_<version>_amd64.deb ./target/deb/out/fcitx5-koeinput_<version>_amd64.deb
 systemctl --user restart koeinput
 ```
 

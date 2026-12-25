@@ -1,0 +1,61 @@
+# Installs the published release with the apt commands of the README on every
+# supported Debian and Ubuntu system. The weekly run finds changes in Debian
+# testing and unstable that break the packages between two releases.
+name: apt check
+
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    name: Look for a published release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PUBLISHED: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          # apt reads the release that GitHub marks as latest, never a pre-release.
+          if [ -n "$PUBLISHED" ]; then
+            latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name) || latest=none
+            if [ "$latest" != "$PUBLISHED" ]; then
+              echo "::error::$PUBLISHED was published, but the latest release is $latest, so apt users do not get it."
+              exit 1
+            fi
+          fi
+          count=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq length)
+          if [ "$count" -gt 0 ]; then
+            echo "found=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::notice::There is no published release yet."
+          fi
+
+  install:
+    name: apt install (${{ matrix.dist }})
+    needs: published
+    if: needs.published.outputs.found == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        dist: [trixie, forky, sid, noble, resolute]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/podman-mirror
+      - run: scripts/test-apt ${{ matrix.dist }}

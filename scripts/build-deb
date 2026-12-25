@@ -1,14 +1,12 @@
 #!/bin/sh
-# Builds the Debian packages for one distribution and checks them with lintian.
+# Builds the Debian packages and checks them with lintian. One build serves Debian
+# 13, testing and unstable, and Ubuntu 24.04 and 26.04, so it runs on the oldest of
+# them, Ubuntu 24.04.
 # The build runs in a podman container without network, from the orig tarballs in
 # target/deb/ (made by scripts/make-orig when missing) and the debian/ directory of
 # the work tree. Packages, the source package, the build log and the lintian output
-# go to target/deb/<dist>/.
-# The trixie (Debian 13), noble (Ubuntu 24.04) and resolute (Ubuntu 26.04) builds
-# add a local changelog entry in the container, so their packages are version
-# <version>~<dist>1, which sorts before the forky build's <version>; the committed
-# debian/changelog stays as it is. The forky build is also the build for sid.
-# Usage: scripts/build-deb trixie|forky|noble|resolute
+# go to target/deb/out/.
+# Usage: scripts/build-deb
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
@@ -17,13 +15,10 @@ die() {
   echo "scripts/build-deb: $*" >&2
   exit 1
 }
-case "${1:-}" in
-  forky) dist=$1 suffix= ;;
-  trixie | noble | resolute) dist=$1 suffix="~$1" ;;
-  *)
-    echo "usage: scripts/build-deb trixie|forky|noble|resolute" >&2
-    exit 2 ;;
-esac
+[ $# -eq 0 ] || {
+  echo "usage: scripts/build-deb" >&2
+  exit 2
+}
 
 # Files outside debian/ come from the orig tarball, which is HEAD; uncommitted
 # changes there would silently be left out of the build.
@@ -68,22 +63,20 @@ sum=$(sha256sum "target/deb/$base.orig-sherpaonnx.tar.bz2" | cut -d' ' -f1)
   die "target/deb/$base.orig-sherpaonnx.tar.bz2 has SHA-256 $sum, not the pinned $SHERPA_ONNX_SHA256"
 scripts/check-vendor-copyright "target/deb/$base.orig-vendor.tar.xz"
 
-containerfile=packaging/containers/deb-$dist.Containerfile
-image="localhost/koeinput-deb-$dist:$(sha256sum "$containerfile" | cut -c1-12)"
+containerfile=packaging/containers/deb.Containerfile
+image="localhost/koeinput-deb:$(sha256sum "$containerfile" | cut -c1-12)"
 if ! podman image exists "$image"; then
   nice -n 10 podman build -t "$image" -f "$containerfile" packaging/containers
 fi
 
-# lintian 2.117 on Ubuntu 24.04 still reports spelling-error-in-binary (later
-# versions mark it experimental), and it finds other words than the newer versions
-# that debian/koeinput.lintian-overrides was written for: "wtH", which is bytes of
-# machine code, but not "preceeding", which the rustc 1.91 build places directly
-# before another string. lintian then warns about the unused override for it
-# (mismatched-override).
+# - spelling-error-in-binary: lintian 2.117 on Ubuntu 24.04 finds bytes of machine
+#   code and strings of the prebuilt libraries; later versions mark it experimental.
+# - bad-distribution-in-changes-file: lintian on Ubuntu knows only Ubuntu releases,
+#   and the changelog says unstable.
 suppress=initial-upload-closes-no-bugs,no-homepage-field,debian-watch-file-is-missing
-[ "$dist" != noble ] || suppress=$suppress,spelling-error-in-binary
+suppress=$suppress,spelling-error-in-binary,bad-distribution-in-changes-file
 
-out=target/deb/$dist
+out=target/deb/out
 rm -rf "$out"
 mkdir -p "$out"
 for file in "$base.orig.tar.xz" "$base.orig-vendor.tar.xz" "$base.orig-sherpaonnx.tar.bz2"; do
@@ -102,22 +95,6 @@ tar -xf $BASE.orig.tar.xz -C $PKG --strip-components=1
 tar -xf $BASE.orig-vendor.tar.xz -C $PKG/vendor --strip-components=1
 tar -xf $BASE.orig-sherpaonnx.tar.bz2 -C $PKG/sherpaonnx --strip-components=1
 cp -r /src/debian $PKG/debian
-# The local entry is dated one second after the committed top entry, so the build
-# does not depend on when it runs (SOURCE_DATE_EPOCH comes from this date), and the
-# entry is newer than the one below it, as lintian wants.
-if [ -n "$SUFFIX" ]; then
-  (
-    cd $PKG
-    ts=$(($(dpkg-parsechangelog -S Timestamp) + 1))
-    date=$(LC_ALL=C date -u -R -d "@$ts")
-    DEBEMAIL=$(dpkg-parsechangelog -S Maintainer) dch --local "$SUFFIX" --distribution "$DIST" "Build for $DIST."
-    sed -i "0,/^ -- /s|^\( -- .*>  \).*|\1$date|" debian/changelog
-    v=$(dpkg-parsechangelog -S Version)
-    [ "$v" = "$UPSTREAM-$REVISION" ] || { echo "dch made version $v, not $UPSTREAM-$REVISION" >&2; exit 1; }
-    t=$(dpkg-parsechangelog -S Timestamp)
-    [ "$t" = "$ts" ] || { echo "the local changelog entry has timestamp $t, not $ts" >&2; exit 1; }
-  )
-fi
 (cd $PKG && dpkg-buildpackage -us -uc -S)
 dpkg-source -x ${BASE}-$REVISION.dsc build
 (cd build && dpkg-buildpackage -us -uc -b -Jauto)
@@ -142,7 +119,7 @@ fi
     -v "$root:/src:ro" -v "$root/$out:/out" \
     -e HOME=/tmp/home -e DEB_BUILD_OPTIONS \
     -e BASE="$base" -e PKG="koeinput-$upstream" -e UPSTREAM="$upstream" \
-    -e REVISION="${version##*-}${suffix:+${suffix}1}" -e SUFFIX="$suffix" -e DIST="$dist" \
+    -e REVISION="${version##*-}" \
     -e SUPPRESS="$suppress" \
     "$image" tini -g -- sh -c "$build" || echo $? >"$tmp/failed"
 } 2>&1 | tee "$out/build.log"
