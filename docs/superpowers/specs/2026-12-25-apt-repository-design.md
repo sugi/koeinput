@@ -83,6 +83,7 @@ The secret key is in two places: the secret `APT_SIGNING_KEY` of the GitHub envi
   4. creates the draft with all files, including `Packages`, `InRelease` and `koeinput.asc`.
 
 A draft is not visible at `releases/latest/download`, so apt users see the new version when the user publishes it. All files of a release appear at once, so index and packages always match.
+The user must publish it as the latest release, not as a pre-release. `apt-check.yml` fails when the release just published is not the latest one.
 
 New workflow `apt-check.yml`: runs the commands of the README in containers of all five systems, against the published release. It runs when a release is published, every week, and by hand. It does nothing while there is no published release. The weekly run finds changes in forky and sid between releases; GitHub turns weekly runs off after 60 days without repository activity.
 

@@ -12,7 +12,7 @@
 
 **Execution:** in one session, on the branch `apt-repository`. The tasks are few, and three of them build on the same scripts.
 
-The code below was run in a scratch clone on 2026-12-25: the build, lintian, `scripts/test-make-apt-index`, and `scripts/test-deb` and `scripts/test-apt` on all five systems passed. The workflows were only parsed as YAML.
+The code below was run in a scratch clone on 2026-12-25: the build, lintian, `scripts/test-make-apt-index`, and `scripts/test-deb` and `scripts/test-apt` on all five systems passed. actionlint found no error in the workflows; they have not run on GitHub.
 
 ## Global Constraints
 
@@ -30,7 +30,7 @@ The code below was run in a scratch clone on 2026-12-25: the build, lintian, `sc
 2. The packages and the index do not match: apt must refuse them (Task 2, changed `Packages`).
 3. The README commands contain a mistake: the test runs the README text itself (Task 2, `scripts/test-apt`).
 4. A folder with a missing package or two versions: no index (Task 2, `refuses "a missing package"` and `"different versions"`).
-5. `apt-check.yml` before the first release: it must pass without testing anything (Task 3, Step 2).
+5. A release is published as a pre-release, or is not marked as latest: apt users do not get it, so `apt-check.yml` must fail (Task 3, Step 2). Without any release, the weekly run must pass without testing.
 
 ---
 
@@ -351,8 +351,9 @@ cp -r good changed
 sed -i 's/^Description: test$/Description: evil/' changed/Packages
 EOF
 mkdir "$tmp/work"
+# The system of the runner that signs the release.
 nice -n 10 podman run --rm -v "$root:/src:ro" -v "$tmp/work:/work" -v "$tmp/run.sh:/run.sh:ro" \
-  docker.io/library/debian:trixie sh /run.sh
+  docker.io/library/ubuntu:24.04 sh /run.sh
 
 "$root/scripts/test-apt" trixie "$tmp/work/good" >"$tmp/log" 2>&1 || {
   cat "$tmp/log" >&2
@@ -447,10 +448,15 @@ chmod 644 Packages InRelease
 
 ````diff
 diff --git a/README.md b/README.md
-index 6b3f139..69e221c 100644
+index 6b3f139..b77499c 100644
 --- a/README.md
 +++ b/README.md
-@@ -27,20 +27,22 @@ Build them from a source checkout as described in [docs/development.md](docs/dev
+@@ -23,24 +23,26 @@ KoeInput has two packages:
+ - `fcitx5-koeinput`: the fcitx5 addon. It needs `koeinput` of the same version.
+ 
+ Packages are built for Debian 13 (trixie), Debian testing (forky) and unstable (sid), Ubuntu 24.04, Ubuntu 26.04, Fedora 44 and Arch Linux.
+-Build them from a source checkout as described in [docs/development.md](docs/development.md#packages); the file names below are what the build produces.
++The package files are in the [releases](https://github.com/sugi/koeinput/releases). To build them from a source checkout, see [docs/development.md](docs/development.md#packages).
  
  ### Debian and Ubuntu
  
@@ -600,8 +606,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          PUBLISHED: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
+          # apt reads the release that GitHub marks as latest, never a pre-release.
+          if [ -n "$PUBLISHED" ]; then
+            latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name) || latest=none
+            if [ "$latest" != "$PUBLISHED" ]; then
+              echo "::error::$PUBLISHED was published, but the latest release is $latest, so apt users do not get it."
+              exit 1
+            fi
+          fi
           count=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq length)
           if [ "$count" -gt 0 ]; then
             echo "found=true" >>"$GITHUB_OUTPUT"
@@ -768,8 +783,15 @@ index 123044c..0a83062 100644
 
 - [ ] **Step 2: Check them**
 
-Parse the three files as YAML, and run actionlint in a container (`docker.io/rhysd/actionlint`). Run the `gh release list` command of `apt-check.yml` by hand.
-Expected: no errors; the command prints `0` while there is no release.
+Parse the three files as YAML, and run actionlint in a container (`docker.io/rhysd/actionlint`). Then run the script of the step `find` by hand with a stand-in `gh`:
+
+| `PUBLISHED` | latest release | Expected |
+|---|---|---|
+| empty | none | exit 0, no `found=true` |
+| empty | `v0.1.0` | exit 0, `found=true` |
+| `v0.1.0` | `v0.1.0` | exit 0, `found=true` |
+| `v0.1.0` | none (404) | exit 1 |
+| `v0.2.0` | `v0.1.0` | exit 1 |
 
 - [ ] **Step 3: Commit**
 
@@ -783,19 +805,19 @@ git commit -m "Sign the apt index in the release workflow and check it after pub
 **Files:**
 - Modify: `README.ja.md`, `docs/release.md`, `docs/development.md`, `docs/decisions.md`, `docs/status.md`, `docs/followups.md`
 
-- [ ] **Step 1: `README.ja.md`**: the same section as in `README.md`, with the same commands, and this text: 「apt リポジトリを登録します。コマンドは Debian 13、testing (forky)、unstable (sid)、Ubuntu 24.04、26.04 で共通です。以後は `sudo apt update && sudo apt upgrade` で KoeInput も更新されます。」 and 「[リリース](https://github.com/sugi/koeinput/releases)から 2 つの `.deb` をダウンロードして入れることもできます。この場合は自動では更新されません。」
+- [ ] **Step 1: `README.ja.md`**: the same section as in `README.md`, with the same commands, and this text: 「apt リポジトリを登録します。コマンドは Debian 13、testing (forky)、unstable (sid)、Ubuntu 24.04、26.04 で共通です。以後は `sudo apt update && sudo apt upgrade` で KoeInput も更新されます。」 and 「[リリース](https://github.com/sugi/koeinput/releases)から 2 つの `.deb` をダウンロードして入れることもできます。この場合は自動では更新されません。」 In the paragraph above the section, replace the second line with 「パッケージのファイルは[リリース](https://github.com/sugi/koeinput/releases)にあります。ソースからのビルド方法は [docs/development.md](docs/development.md#packages) にあります（英語）。」
 - [ ] **Step 2: `docs/release.md`**
   - New section "The apt repository": the URL; the key (RSA 4096, no expiry, fingerprint `F9772E6529D19DD4C30816FA05F6C39581874ABC`), its two places (environment `release`, 1Password) and the rule `v*` tags only; the values that must not change; what to do when the key leaks (spec, section 5).
   - "Before you tag": `scripts/build-deb && scripts/test-deb trixie`.
   - "What CI does": three package targets, the job `deb-install`, the signing steps, `apt-check.yml`.
-  - "After the build": 6 packages, three orig tarballs, `SHA256SUMS`, `Packages`, `InRelease`, `koeinput.asc`; do not publish without the last three. After publishing, check the run of `apt-check.yml`.
+  - "After the build": 6 packages, three orig tarballs, `SHA256SUMS`, `Packages`, `InRelease`, `koeinput.asc`; do not publish without the last three. Publish it as the latest release, not as a pre-release: apt users get only the latest one. After publishing, check the run of `apt-check.yml`. When a weekly run fails on forky or sid, decide whether to drop that system or to build one index per system (spec, section 1).
   - The last line says that signing packages is not part of the process: change it to RPM and Arch packages.
 - [ ] **Step 3: `docs/development.md`**: the table in "Packages", "Debian packages" (one build on Ubuntu 24.04 and why, no version suffix, the suppressed lintian tags, `scripts/make-apt-index`, `scripts/test-apt`, `scripts/test-make-apt-index`), "New sherpa-onnx pin" (drop the step about lintian overrides), "Install on the host" (paths `target/deb/out/`), "CI" (the new job and workflow).
-- [ ] **Step 4: `docs/decisions.md`**: the decision of 2026-12-25 with its reason; mark the entry of 2026-10-22 about trixie and forky builds, and the one about Rust from trixie-backports, as replaced.
+- [ ] **Step 4: `docs/decisions.md`**: the decision of 2026-12-25 with its reason; mark the entry of 2026-10-22 about trixie and forky builds, and the one about Rust from trixie-backports, as replaced. Add to the hosting entry that the repository is public.
 - [ ] **Step 5: `docs/status.md`, `docs/followups.md`**: the current state, the public repository, the new paths; drop the follow-ups about sid after the forky release and about `~` in file names, which no longer apply.
 - [ ] **Step 6: Check**
 
-Run: `grep -rnE 'build-deb (trixie|forky|noble|resolute)|target/deb/(trixie|forky|noble|resolute)|~(trixie|noble|resolute)1|lintian-overrides' README* docs/*.md scripts packaging debian .github`
+Run: `grep -rnE 'build-deb (trixie|forky|noble|resolute)|target/deb/(trixie|forky|noble|resolute)|~(trixie|noble|resolute)1|lintian-overrides|deb-(<dist>|trixie|forky|noble|resolute)|target/deb/<dist>|build-deb <dist>|packages-(trixie|forky|noble|resolute)|for each distribution' README* docs/*.md scripts packaging debian .github`
 Expected: only the history in `docs/decisions.md`. Compare the `sh` blocks of the two READMEs: they are the same.
 
 - [ ] **Step 7: Commit**
