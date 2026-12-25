@@ -65,7 +65,7 @@ koeinput model install parakeet-ja
 ```
 
 This also downloads the voice activity detector (Silero VAD).
-If you downloaded the archive yourself, add `--from-file <archive>`. This still downloads Silero VAD when it is missing; for a fully offline install, install it first with `koeinput model install silero-vad --from-file silero_vad.onnx`.
+If you downloaded the archive yourself, add `--from-file <archive>`. For a model made of several files, give the directory that holds them. An install with `--from-file` still downloads Silero VAD when it is missing; for a fully offline install, install it first with `koeinput model install silero-vad --from-file silero_vad.onnx`.
 If the daemon was already running, run `systemctl --user restart koeinput`; it looks for the model only when it starts.
 
 Then restart fcitx5 so that it loads the addon. In a Plasma session, choose "None" and then "Fcitx 5" again under Virtual Keyboard in System Settings.
@@ -123,6 +123,13 @@ koeinput model use --final none      # turn the final-stage model off
 
 After `model use`, with or without `--final`, run `systemctl --user restart koeinput`.
 
+`cohere-transcribe-2` (Cohere Transcribe 2.0) is meant as a final-stage model. The download is about 2.1 GB, and the installed model takes the same disk space:
+
+```sh
+koeinput model install cohere-transcribe-2
+koeinput model use cohere-transcribe-2 --final
+```
+
 A final-stage model re-decodes each chunk of the utterance after you finish, while the default model keeps producing the partial text.
 A chunk is the speech between two longer pauses (see below).
 It can be more accurate but is slower and uses more memory.
@@ -136,7 +143,7 @@ Models are listed with their origin and license in [docs/models.md](docs/models.
 ## Privacy
 
 - Recognition runs locally. KoeInput sends no audio or text anywhere.
-- The only network use is the model download, from the sherpa-onnx project's GitHub release page (github.com/k2-fsa/sherpa-onnx, release `asr-models`).
+- The only network use is the model download. `cohere-transcribe-2` comes from Hugging Face (huggingface.co/sakurasui/cohere-transcribe-2.0-sherpa-onnx-int8). All other models come from the sherpa-onnx project's GitHub release page (github.com/k2-fsa/sherpa-onnx, release `asr-models`). Both sites redirect downloads to their own file servers.
 - Recognized text is not written to logs. Setting `KOEINPUT_LOG_TEXT=1` for the daemon turns that on; use it for debugging only.
 
 ## Troubleshooting

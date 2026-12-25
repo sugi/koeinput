@@ -65,7 +65,7 @@ koeinput model install parakeet-ja
 ```
 
 音声区間検出（Silero VAD）も一緒にダウンロードします。
-ダウンロード済みのアーカイブを使うときは `--from-file <アーカイブ>` を付けます。この場合も、Silero VAD がなければダウンロードします。完全にオフラインで入れるときは、先に `koeinput model install silero-vad --from-file silero_vad.onnx` を実行してください。
+ダウンロード済みのアーカイブを使うときは `--from-file <アーカイブ>` を付けます。複数のファイルからなるモデルでは、ファイルを置いたディレクトリを指定します。`--from-file` を付けても、Silero VAD がなければダウンロードします。完全にオフラインで入れるときは、先に `koeinput model install silero-vad --from-file silero_vad.onnx` を実行してください。
 デーモンが動いているときは `systemctl --user restart koeinput` を実行してください。デーモンはモデルを起動時にしか探しません。
 
 次に fcitx5 を再起動して、アドオンを読み込ませます。Plasma では、システム設定の「仮想キーボード」で一度「なし」にしてから「Fcitx 5」を選び直します。
@@ -123,6 +123,13 @@ koeinput model use --final none      # 仕上げ用モデルを使うのをや�
 
 `model use` は、`--final` の有無にかかわらず、実行後に `systemctl --user restart koeinput` が必要です。
 
+`cohere-transcribe-2`（Cohere Transcribe 2.0）は、仕上げ用のモデルです。ダウンロードは約 2.1 GB で、インストール後も同じだけディスクを使います。
+
+```sh
+koeinput model install cohere-transcribe-2
+koeinput model use cohere-transcribe-2 --final
+```
+
 仕上げ用モデルは、話し終えたあとに、発話をチャンクごとにもう一度認識します。チャンクとは、長めの間（ま）で区切った話の区間です（下を参照）。途中の文字は標準モデルのままです。
 精度が上がることがありますが、遅くなり、メモリも多く使います。
 `final_full_max_ms`（30 秒）は、1 回の発話でチャンクをまとめて認識し直す時間の合計の上限です。新しいチャンクから順に使い、上限に収まらない古いチャンクは標準モデルの区間ごとの結果になります。
@@ -135,7 +142,7 @@ koeinput model use --final none      # 仕上げ用モデルを使うのをや�
 ## プライバシー
 
 - 認識はすべてローカルで行います。音声も文字も外に送りません。
-- ネットワークを使うのは、モデルのダウンロードだけです。sherpa-onnx プロジェクトの GitHub リリースページ（github.com/k2-fsa/sherpa-onnx、リリース `asr-models`）から取得します。
+- ネットワークを使うのは、モデルのダウンロードだけです。`cohere-transcribe-2` は Hugging Face（huggingface.co/sakurasui/cohere-transcribe-2.0-sherpa-onnx-int8）から、ほかのモデルは sherpa-onnx プロジェクトの GitHub リリースページ（github.com/k2-fsa/sherpa-onnx、リリース `asr-models`）から取得します。どちらのサイトも、ダウンロードを自社のファイルサーバーに転送します。
 - 認識した文字はログに書きません。デーモンに `KOEINPUT_LOG_TEXT=1` を設定すると書くようになります。デバッグ専用です。
 
 ## 困ったとき
