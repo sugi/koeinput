@@ -1,0 +1,96 @@
+#!/bin/sh
+# Tests scripts/make-apt-index and scripts/test-apt with throwaway keys and small
+# stand-in packages: the good case, a changed index, and the inputs that must stop it.
+# Usage: scripts/test-make-apt-index
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+cat >"$tmp/run.sh" <<'EOF'
+set -eu
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends apt-utils gpg gpgv gpg-agent gpgconf >/dev/null 2>&1
+cd /work
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# key NAME: writes NAME.asc (public) and NAME.sec (secret)
+key() {
+  GNUPGHOME=$(mktemp -d)
+  export GNUPGHOME
+  gpg --batch --quiet --passphrase '' --quick-generate-key "$1" rsa4096 sign never 2>/dev/null
+  gpg --armor --export "$1" >"$1.asc"
+  gpg --armor --export-secret-keys "$1" >"$1.sec"
+  gpgconf --kill all
+  unset GNUPGHOME
+}
+# deb FOLDER PACKAGE VERSION ARCH
+deb() {
+  d=$(mktemp -d)
+  mkdir -p "$d/DEBIAN" "$d/usr/bin" "$1"
+  chmod 755 "$d"
+  printf 'Package: %s\nVersion: %s\nArchitecture: %s\nMaintainer: Test <test@example.invalid>\nDescription: test\n' \
+    "$2" "$3" "$4" >"$d/DEBIAN/control"
+  printf '#!/bin/sh\necho "%s stand-in"\n' "$2" >"$d/usr/bin/$2"
+  chmod 755 "$d/usr/bin/$2"
+  dpkg-deb --root-owner-group -b "$d" "$1/$2_$3_$4.deb" >/dev/null
+}
+index() { APT_SIGNING_KEY=$(cat "$1") /src/scripts/make-apt-index "$2" right.asc >log 2>&1; }
+refuses() {
+  if index "$2" "$3"; then fail "accepted $1"; fi
+  grep -q "$4" log || { cat log >&2; fail "$1: another error than expected"; }
+  [ ! -e "$3/InRelease" ] || fail "$1: InRelease is there"
+  echo "ok: refuses $1"
+}
+
+key right
+key wrong
+for p in koeinput fcitx5-koeinput; do deb good $p 1.0-1 amd64; done
+index right.sec good || { cat log >&2; fail "the good folder"; }
+index right.sec good || { cat log >&2; fail "the good folder a second time"; }
+[ "$(ls good | tr '\n' ' ')" = "InRelease Packages fcitx5-koeinput_1.0-1_amd64.deb koeinput.asc koeinput_1.0-1_amd64.deb " ] ||
+  fail "unexpected files: $(ls good)"
+for line in 'Origin: koeinput' 'Label: koeinput' 'Suite: stable' 'Architectures: amd64'; do
+  grep -qx "$line" good/InRelease || fail "InRelease has no line '$line'"
+done
+echo "ok: index of the good folder"
+
+for p in koeinput fcitx5-koeinput; do deb wrongkey $p 1.0-1 amd64; done
+refuses "another key" wrong.sec wrongkey 'does not belong to'
+: >empty.sec
+refuses "an empty key" empty.sec wrongkey 'APT_SIGNING_KEY is empty'
+deb one koeinput 1.0-1 amd64
+refuses "a missing package" right.sec one 'expected 2 .deb files'
+deb versions koeinput 1.0-1 amd64
+deb versions fcitx5-koeinput 1.0-2 amd64
+refuses "different versions" right.sec versions 'the versions differ'
+deb arch koeinput 1.0-1 arm64
+deb arch fcitx5-koeinput 1.0-1 amd64
+refuses "another architecture" right.sec arch 'is not for amd64'
+
+cp -r good changed
+sed -i 's/^Description: test$/Description: evil/' changed/Packages
+EOF
+mkdir "$tmp/work"
+# The system of the runner that signs the release.
+nice -n 10 podman run --rm -v "$root:/src:ro" -v "$tmp/work:/work" -v "$tmp/run.sh:/run.sh:ro" \
+  docker.io/library/ubuntu:24.04 sh /run.sh
+
+"$root/scripts/test-apt" trixie "$tmp/work/good" >"$tmp/log" 2>&1 || {
+  cat "$tmp/log" >&2
+  echo "FAIL: apt did not install from the good folder" >&2
+  exit 1
+}
+grep '^PASSED' "$tmp/log"
+if "$root/scripts/test-apt" trixie "$tmp/work/changed" >"$tmp/log" 2>&1; then
+  echo "FAIL: apt accepted a changed Packages file" >&2
+  exit 1
+fi
+grep -qE 'Hash Sum mismatch|unexpected size' "$tmp/log" || {
+  cat "$tmp/log" >&2
+  echo "FAIL: apt refused the changed folder for another reason than its hash" >&2
+  exit 1
+}
+echo "ok: apt refuses a changed Packages file"
+echo "PASSED: all checks"

@@ -286,12 +286,15 @@ Decided for M3 on 2026-10-18 (details in [the M3 spec](superpowers/specs/2026-10
 - **Decided**: Model downloads use `ring` for TLS. ureq 3.6 switched its default to aws-lc, a large C library that would add build time and licenses to every package. ring has no post-quantum key exchange, which does not matter for public files checked against a SHA-256.
 - **Decided**: The packages are amd64 only. The upstream archive exists only for x86_64 Linux; arm64 would need sherpa-onnx built from source, which is not planned.
 - **Decided**: Accept the binary size for the first release. Both binaries embed ONNX Runtime (66 MiB installed, a 19 MB `.deb`), because `koeinput transcribe` runs the recognizer in its own process. Running `transcribe` through the daemon would halve the size; revisit if size matters.
-- **Decided**: Packages build with the distribution's Rust (rustc 1.89 or newer). Debian 13 has 1.85, so the Debian 13 build takes `rustc` and `cargo` from trixie-backports. The development image keeps its own Rust.
+- **Decided**: Packages build with the distribution's Rust (rustc 1.89 or newer). Until 2026-12-25 the Debian 13 build took it from trixie-backports; the one build on Ubuntu 24.04 uses `rustc-1.91` and `cargo-1.91`. The development image keeps its own Rust.
 - **Decided**: debhelper compat 13, which Debian 13 and testing both support. No dh-cargo, because our crates are not in Debian; the crates come from a vendor tarball, and the build runs offline.
 - **Decided**: The copyright lines of each crate in `debian/copyright` come from the crate's license files. Cargo `authors` are used only when those files name no holder. `scripts/gen-copyright` generates the file.
 - **Decided**: The daemon is not enabled at login. D-Bus starts it on demand through the systemd user unit, and the addon asks for it when fcitx5 loads the addon, so the model is loaded by the first dictation.
-- **Decided** (2026-10-22): The Debian targets are trixie and forky. They are named by codename, because `testing` moves to the next release once forky is released. The forky packages are also the packages for sid, and the release workflow tests them on sid; sid's libraries are as new as testing's or newer.
+- **Decided** (2026-10-22, replaced on 2026-12-25 by the one build below): The Debian targets are trixie and forky. They are named by codename, because `testing` moves to the next release once forky is released. The forky packages are also the packages for sid, and the release workflow tests them on sid; sid's libraries are as new as testing's or newer.
   The trixie packages get the version `<version>~trixie1`, as the Ubuntu builds get `~<dist>1`. Before, the trixie and testing packages had the same version and file names, so the testing packages were easy to take for the Debian 13 ones. They cannot work on Debian 13: a build on testing links float functions of libm (`asinf`, `acosf` and others) at the symbol version `GLIBC_2.43`, and Debian 13 has glibc 2.41. So the `libc6 (>= 2.43)` dependency is correct, and the fix is the trixie build, not a looser dependency.
+- **Decided** (2026-12-25): One package build on Ubuntu 24.04 serves Debian 13, testing and unstable, and Ubuntu 24.04 and 26.04. The version has no suffix for the system.
+  The apt repository has one index for all systems, and apt always takes the highest version in it, so packages for single systems cannot share it. Checked on 2026-12-25 in containers of all five systems: install, `koeinput transcribe`, the daemon through D-Bus, the addon load, upgrade and removal.
+- **Decided** (2026-12-25): The apt repository is the latest GitHub release (`releases/latest/download`), signed with an RSA 4096 key whose secret half is in the GitHub environment `release` and in 1Password. GitHub Pages is not used. Details are in the [design](superpowers/specs/2026-12-25-apt-repository-design.md).
 
 ## Quality (M4)
 
@@ -337,7 +340,7 @@ Decided on 2026-12-25 (numbers in [final-accuracy-results.md](final-accuracy-res
 
 - **Decided** (2026-10-18): The project license is `MIT OR Apache-2.0`.
 - **Decided** (2026-10-18): The repository goes to a private GitHub repository, `sugi/koeinput`, with GitHub Actions for CI.
-  Making it public is the user's decision.
+  Making it public is the user's decision. It is public now (seen on 2026-12-25).
 
 ## Open items
 

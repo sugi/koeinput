@@ -23,24 +23,27 @@ KoeInput has two packages:
 - `fcitx5-koeinput`: the fcitx5 addon. It needs `koeinput` of the same version.
 
 Packages are built for Debian 13 (trixie), Debian testing (forky) and unstable (sid), Ubuntu 24.04, Ubuntu 26.04, Fedora 44 and Arch Linux.
-Build them from a source checkout as described in [docs/development.md](docs/development.md#packages); the file names below are what the build produces.
+The package files are in the [releases](https://github.com/sugi/koeinput/releases). To build them from a source checkout, see [docs/development.md](docs/development.md#packages).
 
 ### Debian and Ubuntu
 
+Add the apt repository. The commands are the same for Debian 13, testing (forky) and unstable (sid), and for Ubuntu 24.04 and 26.04. `sudo apt update && sudo apt upgrade` then also updates KoeInput:
+
 ```sh
-sudo apt install ./koeinput_0.1.0-1~trixie1_amd64.deb ./fcitx5-koeinput_0.1.0-1~trixie1_amd64.deb
+sudo apt update && sudo apt install ca-certificates curl &&
+sudo curl -fsSL -o /usr/share/keyrings/koeinput.asc \
+  https://github.com/sugi/koeinput/releases/latest/download/koeinput.asc &&
+echo 'deb [signed-by=/usr/share/keyrings/koeinput.asc] https://github.com/sugi/koeinput/releases/latest/download ./' |
+  sudo tee /etc/apt/sources.list.d/koeinput.list &&
+sudo chmod 644 /usr/share/keyrings/koeinput.asc /etc/apt/sources.list.d/koeinput.list &&
+sudo apt update && sudo apt install koeinput fcitx5-koeinput
 ```
 
-This example is for Debian 13. Install the packages built for your release; the version in the file name tells which one it is:
+Or download the two `.deb` files from the [releases](https://github.com/sugi/koeinput/releases). Installed this way, they get no updates:
 
-| Release | `koeinput` package |
-|---|---|
-| Debian 13 (trixie) | `koeinput_0.1.0-1~trixie1_amd64.deb` |
-| Debian testing (forky) and unstable (sid) | `koeinput_0.1.0-1_amd64.deb` |
-| Ubuntu 24.04 | `koeinput_0.1.0-1~noble1_amd64.deb` |
-| Ubuntu 26.04 | `koeinput_0.1.0-1~resolute1_amd64.deb` |
-
-Packages built for a newer release do not install on an older one: apt reports unmet dependencies such as `libc6 (>= 2.43)`.
+```sh
+sudo apt install ./koeinput_0.1.0-1_amd64.deb ./fcitx5-koeinput_0.1.0-1_amd64.deb
+```
 
 ### Fedora
 

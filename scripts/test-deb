@@ -1,12 +1,10 @@
 #!/bin/sh
-# Installs the packages from target/deb/<dist>/ in a fresh container of the
-# distribution (debian:<dist>, ubuntu:24.04 for noble, ubuntu:26.04 for resolute)
+# Installs the packages from target/deb/out/ in a fresh container of one system
+# (Debian 13, testing or unstable, Ubuntu 24.04 for noble or 26.04 for resolute)
 # and runs the install test of scripts/lib/install-checks.sh: the installed files,
 # the koeinput command and man page, D-Bus activation of the daemon, loading the
 # addon in a headless fcitx5, then removal and a second install. apt needs the
-# network for the dependencies. The output also goes to target/deb/<dist>/test.log.
-# sid has no build of its own: "sid" tests the forky packages in debian:sid and
-# saves the output in target/deb/forky/test-sid.log.
+# network for the dependencies. The output also goes to target/deb/out/test-<name>.log.
 # Usage: scripts/test-deb trixie|forky|sid|noble|resolute
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,27 +14,21 @@ die() {
   echo "scripts/test-deb: $*" >&2
   exit 1
 }
-case "${1:-}" in
-  trixie) dist=$1 image=docker.io/library/debian:$1 suffix="~${1}1" log=test.log ;;
-  forky) dist=$1 image=docker.io/library/debian:$1 suffix='' log=test.log ;;
-  sid) dist=forky image=docker.io/library/debian:sid suffix='' log=test-sid.log ;;
-  noble) dist=$1 image=docker.io/library/ubuntu:24.04 suffix="~${1}1" log=test.log ;;
-  resolute) dist=$1 image=docker.io/library/ubuntu:26.04 suffix="~${1}1" log=test.log ;;
-  *)
-    echo "usage: scripts/test-deb trixie|forky|sid|noble|resolute" >&2
-    exit 2 ;;
-esac
+. scripts/lib/deb-images.sh
+image=$(deb_image "${1:-}") || {
+  echo "usage: scripts/test-deb trixie|forky|sid|noble|resolute" >&2
+  exit 2
+}
+log=test-$1.log
 
 version=$(sed -n '1s/^[^ ]* (\([^)]*\)).*/\1/p' debian/changelog)
 [ -n "$version" ] || die "cannot read the version from debian/changelog"
 version=${version#*:}
 upstream=${version%-*}
-# scripts/build-deb adds this local version to the trixie and Ubuntu builds.
-version=$version$suffix
-out=target/deb/$dist
+out=target/deb/out
 for pkg in koeinput fcitx5-koeinput; do
   [ -e "$out/${pkg}_${version}_amd64.deb" ] ||
-    die "$out/${pkg}_${version}_amd64.deb is missing; run scripts/build-deb $dist first"
+    die "$out/${pkg}_${version}_amd64.deb is missing; run scripts/build-deb first"
 done
 
 tmp=$(mktemp -d)
