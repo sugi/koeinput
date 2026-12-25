@@ -90,7 +90,7 @@ Only the draft release job can write to the repository (`contents: write`); the 
 `apt-check.yml` also runs every week, because Debian testing and unstable change between two releases. When it fails on forky or sid, decide whether to drop that system or to build one index per system ([design](superpowers/specs/2026-12-25-apt-repository-design.md), section 1).
 GitHub turns weekly runs off after 60 days without activity in the repository; turn them on again on the Actions page.
 
-When a published version is broken, publish a new version. Deleting the release makes the one before it the latest, but apt does not downgrade users who already have the broken one.
+When a published version is broken, publish a new version. Do not delete a published release: users who already ran `apt update` keep its index, and their `apt upgrade` fails with a 404 error until a newer release is out.
 
 ## The apt repository
 

@@ -35,6 +35,7 @@ sudo curl -fsSL -o /usr/share/keyrings/koeinput.asc \
   https://github.com/sugi/koeinput/releases/latest/download/koeinput.asc &&
 echo 'deb [signed-by=/usr/share/keyrings/koeinput.asc] https://github.com/sugi/koeinput/releases/latest/download ./' |
   sudo tee /etc/apt/sources.list.d/koeinput.list &&
+sudo chmod 644 /usr/share/keyrings/koeinput.asc /etc/apt/sources.list.d/koeinput.list &&
 sudo apt update && sudo apt install koeinput fcitx5-koeinput
 ```
 

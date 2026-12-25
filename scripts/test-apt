@@ -37,7 +37,13 @@ export DEBIAN_FRONTEND=noninteractive
 echo 'APT::Get::Assume-Yes "true";' >/etc/apt/apt.conf.d/99test
 printf '#!/bin/sh\nexec "$@"\n' >/usr/local/bin/sudo
 chmod +x /usr/local/bin/sudo
-sh -eu /test/readme.sh
+# sudo keeps a strict umask of the user, and apt must still be able to read the files.
+(umask 077 && sh -eu /test/readme.sh)
+modes=$(stat -c '%a %n' /usr/share/keyrings/koeinput.asc /etc/apt/sources.list.d/koeinput.list)
+if echo "$modes" | grep -v '^644 '; then
+  echo "FAIL: users cannot read the files above" >&2
+  exit 1
+fi
 dpkg-query -W koeinput fcitx5-koeinput
 apt-cache policy koeinput
 installed=$(dpkg-query -W -f '${Version}' koeinput)

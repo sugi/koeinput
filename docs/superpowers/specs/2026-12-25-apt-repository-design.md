@@ -96,7 +96,7 @@ A manual dispatch builds and tests as before. It makes no index, because it has 
 | The secret is missing or does not match the public key | `make-apt-index` stops; no draft is made |
 | A system fails its install test | no draft is made |
 | A published release lacks the index | `apt update` fails for all users. The job creates the draft in one step with all files, and `release.md` says to check for the three files before publishing |
-| The published version is broken | publish a new version. Deleting the release makes the previous one the latest, but does not downgrade users |
+| The published version is broken | publish a new version. Do not delete the release: users who already ran `apt update` keep its index, and their `apt upgrade` fails with a 404 error until a newer release is out |
 | The secret key leaks | make a new key and release, and ask all users to fetch the new key file |
 
 ## 6. Documentation
