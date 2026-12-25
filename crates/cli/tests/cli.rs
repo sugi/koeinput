@@ -28,6 +28,7 @@ fn model_list_shows_catalog_and_install_state() {
     assert!(text.contains("parakeet-ja"));
     assert!(text.contains("default"));
     assert!(text.contains("not installed"));
+    assert!(text.contains("cohere-transcribe-2 "), "{text}");
 }
 
 #[test]
@@ -131,6 +132,34 @@ fn install_from_file_rejects_wrong_checksum() {
 }
 
 #[test]
+fn install_from_file_explains_when_it_needs_a_directory_or_a_file() {
+    let home = tempfile::tempdir().unwrap();
+    let models = home.path().join(".local/share/koeinput/models");
+    let run = |id: &str, path: &std::path::Path| {
+        let out = koeinput(home.path())
+            .args(["model", "install", id, "--from-file"])
+            .arg(path)
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        assert!(!models.join(id).join("encoder.onnx").exists());
+        String::from_utf8(out.stderr).unwrap()
+    };
+    let err = run("silero-vad", home.path());
+    assert_eq!(err.matches("is a directory").count(), 1, "{err}");
+
+    // Without the VAD model, installing another model downloads it.
+    std::fs::create_dir_all(models.join("silero-vad")).unwrap();
+    std::fs::write(models.join("silero-vad/silero_vad.onnx"), b"x").unwrap();
+    let file = home.path().join("encoder.onnx");
+    std::fs::write(&file, b"x").unwrap();
+    let err = run("cohere-transcribe-2", &file);
+    assert_eq!(err.matches("give the directory").count(), 1, "{err}");
+    let err = run("cohere-transcribe-2", home.path());
+    assert!(err.contains("tokens.txt"), "{err}");
+}
+
+#[test]
 fn manpage_is_hidden_roff_that_documents_the_commands() {
     let home = tempfile::tempdir().unwrap();
     let out = koeinput(home.path()).arg("manpage").output().unwrap();
@@ -151,6 +180,7 @@ fn manpage_is_hidden_roff_that_documents_the_commands() {
     assert!(plain.contains("--partials"));
     assert!(plain.contains("--final"));
     for want in [
+        "the directory that holds them",
         "dict add",
         "dict remove",
         "dict list",

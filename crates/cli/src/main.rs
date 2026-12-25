@@ -69,8 +69,9 @@ enum ModelCmd {
     Install {
         /// Model id from the catalog.
         id: String,
-        /// Install from a local archive instead of downloading.
-        #[arg(long)]
+        /// Install from files you already downloaded: the archive or file, or the directory
+        /// that holds the files of a model made of several files.
+        #[arg(long, value_name = "PATH")]
         from_file: Option<PathBuf>,
     },
     /// Remove an installed model.
@@ -147,7 +148,7 @@ Transcribe WAV files in\-process, without the daemon. \fB\-\-partials\fR also pr
 List the catalog and which models are installed.
 .TP
 \fBmodel install\fR \fIID\fR [\fB\-\-from\-file\fR \fIPATH\fR]
-Download and install a model. With \fB\-\-from\-file\fR, install from a local archive instead.
+Download and install a model. With \fB\-\-from\-file\fR, install from files you already downloaded instead. \fIPATH\fR is the downloaded archive or file. For a model made of several files, such as cohere\-transcribe\-2, it is the directory that holds them. The files are copied and checked against the catalog.
 .TP
 \fBmodel remove\fR \fIID\fR
 Remove an installed model.

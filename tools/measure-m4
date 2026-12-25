@@ -199,6 +199,7 @@ def model_installed(home, model_id):
         if re.search(rf'^id = "{re.escape(model_id)}"$', block, re.M):
             files = re.search(r"^files = \{(.*)\}$", block, re.M).group(1)
             names = re.findall(r'"([^"]+)"', files)
+            names += re.findall(r'^path = "(.*)"$', block, re.M)
             d = home / ".local/share/koeinput/models" / model_id
             return all((d / f).exists() for f in names)
     return False

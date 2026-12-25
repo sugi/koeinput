@@ -48,7 +48,7 @@ pub fn list(paths: &Paths) -> Result<()> {
         println!(
             "{:<20} {:>10}  {}{}{}  {} [{}]",
             m.id,
-            mib(m.size),
+            mib(m.download_size()),
             state,
             default,
             is_final,
