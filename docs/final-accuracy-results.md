@@ -68,7 +68,7 @@ Technical terms are now replaced by their reading, from the built-in list `data/
 
 - The goals were a CER of at most 10% and 35 of 46 terms. The built-in list alone reaches the first, barely, and misses the second.
 - The last row is optimistic. Its 12 user terms were written after reading the errors on these same sentences. It shows what registering your own terms can do, not what to expect on new text. They are not in the built-in list.
-- With Cohere Transcribe 2.0, the built-in list changed 9 of the 25 read sentences and 3 of the 12 free-speech clips. Every change was right. No sentence without Latin letters and no noise clip changed.
+- With Cohere Transcribe 2.0, the built-in list changed 8 of the 25 read sentences and 3 of the 12 free-speech clips. Every change was right. No sentence without Latin letters and no noise clip changed.
 - Still wrong with the built-in list: names that the model hears differently from their reading (sherpa-onnx), names written in Latin letters but spelled differently (whisper.cpp, WezTerm), and file or variable names (`LD_LIBRARY_PATH`).
 - Context counts only inside one chunk. In one clip, ラスト stayed because nothing else in the clip pointed to Rust.
 - Not measured yet: new sentences that were not used here.

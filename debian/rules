@@ -91,3 +91,7 @@ override_dh_auto_clean:
 # files with it and break cargo's checksums of the vendored crates.
 override_dh_clean:
 	dh_clean -XCargo.toml.orig
+
+# README.md and the install tests name this file without .gz.
+override_dh_compress:
+	dh_compress -Xmodels.md
