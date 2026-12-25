@@ -1,6 +1,7 @@
 mod dict_cmd;
 mod listen;
 mod model_cmd;
+mod term_cmd;
 mod transcribe;
 
 use clap::{CommandFactory, Parser, Subcommand};
@@ -38,6 +39,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: DictCmd,
     },
+    /// Edit the technical terms that are matched by their reading.
+    Term {
+        #[command(subcommand)]
+        cmd: TermCmd,
+    },
     /// Print the man page in roff format.
     #[command(hide = true)]
     Manpage,
@@ -59,6 +65,37 @@ enum DictCmd {
     },
     /// Print every entry as wrong<TAB>right.
     List,
+}
+
+#[derive(Subcommand)]
+enum TermCmd {
+    /// Add a term, or replace your entry for the same term.
+    Add {
+        /// Term as it should be written.
+        term: String,
+        /// How the term sounds, in kana.
+        #[arg(required = true)]
+        readings: Vec<String>,
+        /// Words, separated by commas, one of which must be in the same text.
+        #[arg(long)]
+        context: Vec<String>,
+    },
+    /// Remove your entry for a term; a built-in term of that name works again.
+    Remove {
+        /// Term to remove.
+        term: String,
+    },
+    /// Turn a built-in term off.
+    Disable {
+        /// Term to turn off.
+        term: String,
+    },
+    /// Print your terms as term<TAB>readings<TAB>context.
+    List {
+        /// Print every term in effect, with the built-in ones.
+        #[arg(long)]
+        all: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -106,6 +143,16 @@ fn main() -> std::process::ExitCode {
             DictCmd::Add { wrong, right } => dict_cmd::add(&paths, &wrong, &right),
             DictCmd::Remove { wrong } => dict_cmd::remove(&paths, &wrong),
             DictCmd::List => dict_cmd::list(&paths),
+        },
+        Cmd::Term { cmd } => match cmd {
+            TermCmd::Add {
+                term,
+                readings,
+                context,
+            } => term_cmd::add(&paths, &term, &readings, &context),
+            TermCmd::Remove { term } => term_cmd::remove(&paths, &term),
+            TermCmd::Disable { term } => term_cmd::disable(&paths, &term),
+            TermCmd::List { all } => term_cmd::list(&paths, all),
         },
         Cmd::Manpage => manpage().map_err(Into::into),
         Cmd::Model { cmd } => match cmd {
@@ -166,8 +213,28 @@ Remove every entry for \fIWRONG\fR.
 .TP
 \fBdict list\fR
 Print the dictionary entries as \fIWRONG\fR, a tab, and \fIRIGHT\fR.
+.TP
+\fBterm add\fR \fITERM\fR \fIREADING\fR... [\fB\-\-context\fR \fIWORDS\fR]
+Add a term that is matched by how it sounds, or replace your entry for the same \fITERM\fR. With \fB\-\-context\fR, the term is written only when one of the comma\-separated \fIWORDS\fR is in the same text; use it when \fIREADING\fR is also an ordinary word.
+.TP
+\fBterm remove\fR \fITERM\fR
+Remove your entry for \fITERM\fR. A built\-in term that the entry replaced or turned off works again.
+.TP
+\fBterm disable\fR \fITERM\fR
+Turn a built\-in term off.
+.TP
+\fBterm list\fR [\fB\-\-all\fR]
+Print your terms in the format of the term file. \fB\-\-all\fR prints every term in effect, with the built\-in ones.
 .SH DICTIONARY FILE
 The dictionary is a UTF\-8 text file with one entry per line: the text as the recognizer writes it (\fIWRONG\fR), a tab, and the text to put in its place (\fIRIGHT\fR). Empty lines and lines starting with # are ignored. A line without a tab is skipped with a warning. When \fIRIGHT\fR is empty, the word is deleted from the result; this can only be written by hand. The longest match wins. \fBdict add\fR and \fBdict remove\fR keep comments and the order of lines. The daemon reads the file again at the next session after it changed; a file larger than 1 MiB is not reloaded.
+.SH TERM FILE
+Terms are matched by how they sound. KoeInput comes with a list of technical terms, and your own file adds to it. Both are UTF\-8 text files with one entry per line: the term as it should be written, a tab, its readings in kana separated by commas, and optionally another tab and context words separated by commas. Empty lines and lines starting with # are ignored.
+.PP
+Matching ignores hiragana and katakana, long vowel marks, width, case, spaces and middle dots, and common spelling variants. A reading does not match inside a longer word. In a run of katakana, a term may stand next to words that KoeInput knows, such as the names of the group \fB@compound\fR. Spaces in a reading split it into the words of the term, so that \fIギット ワークツリー\fR for \fIgit worktree\fR also matches \fIGitワークツリー\fR.
+.PP
+When an entry has context words, one of them must be in the same text. A name that starts with @ stands for a group, which a line with that name, a tab and its words defines or adds to. \fB@number\fR stands for a number right before the reading.
+.PP
+The dictionary runs first, and terms do not change what it wrote. Your entry for a term replaces the built\-in entries for it, and an entry with nothing after the tab turns them off. When two terms have the same reading, yours wins. The daemon reads the files again as it does the dictionary. \fBbuiltin_terms = false\fR in \fIconfig.toml\fR turns the built\-in list off.
 .SH NOTES
 Recognition runs locally; no audio leaves the machine. The daemon is started on demand through D\-Bus.
 .SH FILES
@@ -178,11 +245,17 @@ Settings, including the selected model.
 \fI~/.config/koeinput/dictionary.tsv\fR
 User dictionary.
 .TP
+\fI~/.config/koeinput/terms.tsv\fR
+User terms.
+.TP
 \fI~/.local/share/koeinput/models/\fR
 Installed models.
 .TP
 \fI/usr/share/koeinput/models.toml\fR
 Model catalog.
+.TP
+\fI/usr/share/koeinput/terms.tsv\fR
+Built\-in terms.
 "#;
 
 /// The package ships this one page only, so it describes every subcommand itself.

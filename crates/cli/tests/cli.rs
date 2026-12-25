@@ -158,11 +158,18 @@ fn manpage_is_hidden_roff_that_documents_the_commands() {
         "DICTIONARY FILE",
         "a tab",
         "lines starting with # are ignored",
+        "term add",
+        "term remove",
+        "term disable",
+        "term list",
+        "TERM FILE",
+        "builtin_terms = false",
+        "/usr/share/koeinput/terms.tsv",
     ] {
         assert!(plain.contains(want), "{want}");
     }
     assert!(!plain.contains("manpage"));
-    for sub in ["listen", "status", "transcribe", "model", "help"] {
+    for sub in ["listen", "status", "transcribe", "model", "term", "help"] {
         assert!(!plain.contains(&format!("koeinput-{sub}(1)")), "{sub}");
     }
     let help = koeinput(home.path()).arg("--help").output().unwrap();
@@ -248,6 +255,68 @@ fn dict_list_prints_entries_and_nothing_for_a_missing_file() {
     run(&["add", "c", "d"]);
     let out = run(&["list"]);
     assert_eq!(String::from_utf8(out.stdout).unwrap(), "a\tb\nc\td\n");
+}
+
+#[test]
+fn term_commands_edit_the_users_list_and_show_the_built_in_one() {
+    let home = tempfile::tempdir().unwrap();
+    let file = home.path().join(".config/koeinput/terms.tsv");
+    let run = |args: &[&str]| {
+        let out = koeinput(home.path())
+            .arg("term")
+            .args(args)
+            .output()
+            .unwrap();
+        (
+            out.status.success(),
+            String::from_utf8(out.stdout).unwrap(),
+            String::from_utf8(out.stderr).unwrap(),
+        )
+    };
+    let has = |out: &str, term: &str| out.lines().any(|l| l.split('\t').next() == Some(term));
+
+    assert_eq!(run(&["list"]), (true, String::new(), String::new()));
+    let (ok, all, err) = run(&["list", "--all"]);
+    assert!(ok && err.is_empty(), "{err}");
+    assert!(has(&all, "GitHub") && has(&all, "cargo test"));
+
+    let (ok, out, _) = run(&["add", "cargo test", "カーゴ テスト"]);
+    assert!(ok && out.contains("added"), "{out}");
+    let args = [
+        "add",
+        "Rust",
+        "ラスト",
+        "ルスト",
+        "--context",
+        "カーゴ,クレート",
+        "--context",
+        "@rust",
+    ];
+    assert!(run(&args).0);
+    let (ok, out, _) = run(&["add", "cargo test", "カーゴテスト"]);
+    assert!(ok && out.contains("replaced"), "{out}");
+    let list = "cargo test\tカーゴテスト\nRust\tラスト,ルスト\tカーゴ,クレート,@rust\n";
+    assert_eq!(run(&["list"]).1, list);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), list);
+
+    assert!(run(&["disable", "GitHub"]).0);
+    assert!(!has(&run(&["list", "--all"]).1, "GitHub"));
+    assert!(run(&["remove", "GitHub"]).0);
+    assert!(has(&run(&["list", "--all"]).1, "GitHub"));
+    let (ok, _, err) = run(&["remove", "GitHub"]);
+    assert!(!ok && err.contains("term disable"), "{err}");
+
+    assert!(!run(&["disable", "no such term"]).0);
+    assert!(!run(&["add", "x"]).0);
+    assert!(!run(&["add", "x", ""]).0);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), list);
+
+    std::fs::write(
+        home.path().join(".config/koeinput/config.toml"),
+        "builtin_terms = false\n",
+    )
+    .unwrap();
+    assert_eq!(run(&["list", "--all"]).1, list);
 }
 
 #[test]
