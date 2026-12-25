@@ -74,4 +74,20 @@ Technical terms are now replaced by their reading, from the built-in list `data/
 - With Cohere Transcribe 2.0, the built-in list changed 8 of the 25 read sentences and 3 of the 12 free-speech clips. Every change was right. No sentence without Latin letters and no noise clip changed.
 - Still wrong with the built-in list: names that the model hears differently from their reading (sherpa-onnx), names written in Latin letters but spelled differently (whisper.cpp, WezTerm), and file or variable names (`LD_LIBRARY_PATH`).
 - Context counts only inside one chunk. In one clip, ラスト stayed because nothing else in the clip pointed to Rust.
-- Not measured yet: new sentences that were not used here.
+
+## New sentences
+
+Date: 2026-12-26. The same speaker read 20 sentences that were not used for any change: 14 with 25 technical terms, and 6 ordinary ones with words that resemble a term in the list. The term list was finished before the sentences were written. One run per row, all 20 recordings kept.
+
+| Final text from | Terms | CER (95% interval) | Items with Latin letters | Other items | Terms found |
+|---|---|---|---|---|---|
+| parakeet-ja, version 0.1.0 | none | 23.2% (18–29) | 27.4% | 10.3% | 6/25 |
+| parakeet-ja | built-in | 19.1% (13–26) | 21.7% | 10.9% | 11/25 |
+| Cohere Transcribe 2.0 | none | 11.2% (7–16) | 11.7% | 9.7% | 17/25 |
+| Cohere Transcribe 2.0 | built-in | 7.1% (3–12) | 6.2% | 9.7% | 22/25 |
+
+- With Cohere Transcribe 2.0, the built-in list changed no ordinary sentence.
+- These are easier than the 25 sentences above: the terms are well known, and 24 of the 25 are in the list. The result does not cover terms outside the list.
+- Two recordings have a problem of their own. One is about five times quieter than the rest, and one stops while the speaker is still talking. Without them, the first and last rows are 21.9% and 5.1%.
+- Part of the CER of the ordinary sentences is spelling, such as kanji for kana or a digit for a kanji numeral, and one recording seems to contain a restart by the speaker.
+- In the quiet recording the first word was lost. With the same audio amplified 3 or 8 times it was recognized. This is one recording; amplifying quiet input is not implemented.

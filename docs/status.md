@@ -30,7 +30,7 @@ Decisions themselves live in [decisions.md](decisions.md).
 
 ## Where we are
 
-Version 0.2.0 is prepared and not tagged yet. It adds `cohere-transcribe-2` as the recommended final-stage model, decoding of the final text during the recording, and the term list ([final-accuracy-results.md](final-accuracy-results.md)). Still open: a check of the term list on new sentences, and dictation through the real daemon with both models.
+Version 0.2.0 is prepared and not tagged yet. It adds `cohere-transcribe-2` as the recommended final-stage model, decoding of the final text during the recording, and the term list ([final-accuracy-results.md](final-accuracy-results.md)). Still open: dictation through the real daemon with both models.
 
 | Milestone | State |
 |---|---|
