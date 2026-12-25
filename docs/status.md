@@ -24,10 +24,13 @@ Decisions themselves live in [decisions.md](decisions.md).
 | [spike-results.md](spike-results.md) | Model comparison on the user's own recordings (M0) |
 | [m4-results.md](m4-results.md) | Measurement of the M4 changes and of latency under CPU load |
 | [punctuation-results.md](punctuation-results.md) | Measurement of the sentence breaks in the final text (split at pauses, end marks) |
+| [final-accuracy-results.md](final-accuracy-results.md) | Measurement of the wider margins, Cohere Transcribe 2.0, decoding during the recording, and the term list |
 | [development.md](development.md) | How to build, test, package and run, and how to install on the host |
 | [followups.md](followups.md) | Review findings deliberately left for later milestones |
 
 ## Where we are
+
+Version 0.2.0 is prepared and not tagged yet. It adds `cohere-transcribe-2` as the recommended final-stage model, decoding of the final text during the recording, and the term list ([final-accuracy-results.md](final-accuracy-results.md)). Still open: a check of the term list on new sentences, and dictation through the real daemon with both models.
 
 | Milestone | State |
 |---|---|

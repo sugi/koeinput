@@ -295,7 +295,7 @@ The files in the main tarball come from HEAD, so commit them before you build. E
 
 ### The main tarball changes with every commit
 
-`git archive` records the commit, so every commit changes `koeinput_0.2.0.orig.tar.xz`. The build script then runs make-orig, and make-orig stops because the tarball differs. While a version is unpublished (0.1.0 now), delete its tarballs and build again:
+`git archive` records the commit, so every commit changes `koeinput_0.2.0.orig.tar.xz`. The build script then runs make-orig, and make-orig stops because the tarball differs. While a version is unpublished (0.2.0 now), delete its tarballs and build again:
 
 ```sh
 rm target/deb/koeinput_0.2.0.orig*

@@ -196,8 +196,8 @@ cargo test %{cargo_flags}
 
 %changelog
 * Fri Dec 25 2026 Tatsuki Sugiura <sugi@nemui.org> - 0.2.0-1
-- Decode the final text during the recording, with wider margins, so that it
-  is faster and loses fewer words at sentence ends.
+- Decode the final text during the recording, one chunk at each longer pause,
+  with wider margins around each chunk.
 - Add Cohere Transcribe 2.0 (cohere-transcribe-2) as a final-stage model.
 - Write technical terms by their reading, from a built-in list and the user's
   own terms (koeinput term).

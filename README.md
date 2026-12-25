@@ -154,12 +154,12 @@ koeinput model use cohere-transcribe-2 --final
 
 A final-stage model re-decodes each chunk of the utterance, while the default model keeps producing the partial text. It starts on a chunk at the pause after it, so when you finish, usually only the last chunk is left.
 A chunk is the speech between two longer pauses (see below).
-It can be more accurate but is slower and uses more memory.
+It can be more accurate but is slower and uses more memory: about 3.1 GiB in total with `cohere-transcribe-2`.
 `final_full_max_ms` (30 s) limits the length of one such chunk, and the total audio still to decode when you finish. The latest chunks use that total first; a chunk over the limit uses the default model's segments.
 The final text keeps sentence breaks. A pause of about 1 s starts a new sentence, and each sentence ends with `。`, or `？` after a polite question such as `ですか`.
 `final_split_silence_ms` in `~/.config/koeinput/config.toml` sets that pause length in milliseconds, and `0` turns the split off.
 Short pauses stay inside a sentence. A `、` right after a polite ending such as `です` or `ます` becomes `。`, or `？` after a polite question. The `、` after `すみません` or `すいません` stays.
-[docs/spike-results.md](docs/spike-results.md) compares the models on one speaker's recordings. Treat it as a rough guide, not a benchmark.
+[docs/spike-results.md](docs/spike-results.md) compares the models on one speaker's recordings. [docs/final-accuracy-results.md](docs/final-accuracy-results.md) does the same for `cohere-transcribe-2` and the term list. Treat both as a rough guide, not a benchmark.
 Models are listed with their origin and license in [docs/models.md](docs/models.md).
 
 ## Privacy

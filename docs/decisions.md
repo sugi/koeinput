@@ -334,7 +334,7 @@ Decided on 2026-12-25 (numbers in [final-accuracy-results.md](final-accuracy-res
 - **Decided**: A chunk is decoded during the recording, on its own thread, once the pause after it splits. `final_full_max_ms` now limits the length of one chunk and the audio still to decode at stop. Chunks finished during the recording do not count.
 
 - **Decided**: Technical terms are matched by their reading, after the dictionary, from a built-in list and the user's own `terms.tsv`. A term whose reading is also an ordinary word, such as ラスト for Rust, is replaced only when the same chunk contains a context word. `dictionary.tsv` keeps its format and runs first. `builtin_terms = false` turns the built-in list off.
-- **Decided**: The built-in list does not get entries made from the errors in the test recordings, so those recordings stay a fair test of it.
+- **Decided**: The built-in list does not get entries made from the errors in the test recordings, so those recordings stay a usable test of it.
 
 ## License and hosting
 
